@@ -1,0 +1,13 @@
+{
+  "name": "night-shift-row-103",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=24" },
+  "scripts": {
+    "test": "node --test",
+    "probe": "node replay.mjs"
+  },
+  "dependencies": {
+    "@future-agi/omega-core": "1.9.0"
+  }
+}

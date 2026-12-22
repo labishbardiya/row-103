@@ -1,0 +1,7 @@
+node_modules/
+.row103/
+.env*
+traces/
+logs/
+*.trace
+*.log
