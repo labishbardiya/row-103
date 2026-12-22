@@ -3,7 +3,7 @@ import { mkdtempSync, mkdirSync, rmSync, symlinkSync, writeFileSync } from 'node
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
-import { assessProbe, baselineEvidence, makeWorkflow, modelChoice } from '../shift.mjs';
+import { assessProbe, baselineEvidence, diagnosisForRepair, makeWorkflow, modelChoice } from '../shift.mjs';
 import { candidateHash, json, parseRepair, readReceipt, safeTask, store } from '../shift-local.mjs';
 import { runProbe } from '../replay.mjs';
 
@@ -13,17 +13,57 @@ function scratch(t) {
   return path;
 }
 
-test('the real baseline provides the original gap, minimal witness and healthy control', () => {
-  const evidence = baselineEvidence();
+// Test-only regression fixture: sort on both keys but intentionally resume on timestamp alone.
+function timestampOnlyRegression(records) {
+  return {
+    page({ tenant, timeDirection = 'asc', idDirection = 'asc', pageSize, cursor = null }) {
+      const time = timeDirection === 'asc' ? 1 : -1;
+      const id = idDirection === 'asc' ? 1 : -1;
+      const rows = records.filter(row => row.tenant === tenant &&
+        (cursor === null || time * (row.timestamp - cursor.timestamp) > 0))
+        .sort((a, b) => time * (a.timestamp - b.timestamp) || id * (a.id - b.id))
+        .slice(0, pageSize);
+      const last = rows.at(-1);
+      return { rows, nextCursor: rows.length === pageSize ? { timestamp: last.timestamp, id: last.id } : null };
+    },
+    close() {},
+  };
+}
+
+test('the timestamp-only regression fixture provides the original gap, minimal witness and healthy control', () => {
+  const evidence = baselineEvidence(timestampOnlyRegression);
   assert.deepEqual(evidence.original.pages, [[101, 102], [104]]);
   assert.deepEqual(evidence.original.missing, [103]);
   assert.equal(evidence.witness.records.length, 2);
   assert.equal(evidence.noTieControl.ok, true);
-  const result = assessProbe({ exit: 1, probe: runProbe() }, evidence, 'desc/asc');
+  const result = assessProbe({ exit: 1, probe: runProbe(timestampOnlyRegression) }, evidence, 'desc/asc');
   assert.equal(result.ok, false);
   assert.equal(result.matrixCases, 92);
   assert.equal(result.correctionExample.timeDirection, 'desc');
   assert.equal(result.correctionExample.idDirection, 'asc');
+});
+
+test('the real exporter supplies the expected first page and passes the no-tie control', () => {
+  const evidence = baselineEvidence();
+  assert.deepEqual(evidence.firstPage, { expected: [101, 102], actual: [101, 102], matches: true });
+  assert.equal(evidence.cases, 92);
+  assert.deepEqual(evidence.noTieControl, { ok: true, cases: 16 });
+});
+
+test('a contradicted first-page diagnosis is rejected in favor of boundary facts', () => {
+  const evidence = baselineEvidence(timestampOnlyRegression);
+  const contradicted = 'The first page uses the wrong tie order.';
+  const plausible = 'Continuation ignores the ID at equal timestamps.';
+  assert.deepEqual(evidence.allowedDiagnoses, [plausible, 'The equal-timestamp continuation uses the wrong ID direction.']);
+  const events = [];
+  const log = (event, details) => events.push({ event, ...details });
+  assert.equal(diagnosisForRepair(evidence, contradicted, log),
+    'After boundary ID 101, expected next ID 103; observed no ID on the next page. Diagnose independently from the evidence.');
+  assert.equal(events[0].accepted, false);
+  assert.deepEqual(events[1], { event: 'diagnosis_rejected', response: contradicted,
+    reason: 'first-page-matches-expected', firstPage: { expected: [101, 102], actual: [101, 102], matches: true } });
+  assert.equal(diagnosisForRepair(evidence, plausible, log), plausible);
+  assert.equal(diagnosisForRepair(evidence, 'unchecked text', log), null);
 });
 
 test('production Omega graph builds without making a model call', t => {
@@ -37,10 +77,12 @@ test('the real runner persists and resumes its checkpoint without reaching a mod
   const input = { task: 'demo', baseHead: 'a'.repeat(40) };
   let checkpoint;
   let scans = 0;
+  let modelStarts = 0;
   const attempt = stopAfter => {
     const abort = new AbortController();
-    const workflow = makeWorkflow({ dir, stable() {}, log(event, details) {
+    const workflow = makeWorkflow({ dir, factory: timestampOnlyRegression, stable() {}, log(event, details) {
       if (event === 'workflow.step.started' && details.nodeId === 'investigate') {
+        modelStarts++;
         throw new Error('test forbids all model calls');
       }
       if (event === 'baseline') scans++;
@@ -60,6 +102,7 @@ test('the real runner persists and resumes its checkpoint without reaching a mod
   await resumed.runner.resume(resumed.graph, resumed.input, { checkpoint }).catch(() => {});
   assert.deepEqual(checkpoint.completedNodeIds, ['input', 'scan']);
   assert.equal(scans, 1);
+  assert.equal(modelStarts, 0);
 });
 
 test('repair intent is exclusive, blocks receipt-less resume and checks the candidate hash', t => {

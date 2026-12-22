@@ -82,7 +82,7 @@ class Block extends Error {
 const blocked = (reason, nextAction) => ({ ok: false, reason, nextAction, checks: {} });
 const apiError = () => new Block('github-api-error', 'Check gh authentication and API availability, then rerun.');
 
-async function ghApi(path, paginate = false) {
+export async function ghApi(path, paginate = false) {
   const { stdout } = await exec('gh', [
     'api', '--hostname', 'github.com', '--method', 'GET',
     '-H', 'Accept: application/vnd.github+json', '-H', 'X-GitHub-Api-Version: 2022-11-28',

@@ -13,10 +13,11 @@ import { append, bytes, candidateHash, directory, exec, head, json, lock, parseR
 
 const ROOT = dirname(fileURLToPath(import.meta.url));
 const MODEL = 'ollama:qwen2.5vl:3b';
+const FIRST_PAGE_DIAGNOSIS = 'The first page uses the wrong tie order.';
 const DIAGNOSES = [
   'Continuation ignores the ID at equal timestamps.',
   'The equal-timestamp continuation uses the wrong ID direction.',
-  'The first page uses the wrong tie order.',
+  FIRST_PAGE_DIAGNOSIS,
 ];
 const PRIORITIES = ['asc/desc', 'desc/asc'];
 const GATE = 'Manually promote the candidate to a PR and run node gate.mjs <PR-number>. Do not merge without the separate Sonar gate.';
@@ -24,11 +25,16 @@ const REPRO = { tenant: 'night', pageSize: 2, timeDirection: 'asc', idDirection:
 const baseSource = 'sample/exporter.mjs';
 const nodes = id => `{{nodes.${id}.content}}`;
 
-export function baselineEvidence() {
-  const probe = runProbe(createExporter);
-  const original = replay(createExporter, FIXTURE, REPRO);
+export function baselineEvidence(factory = createExporter) {
+  const probe = runProbe(factory);
+  const original = replay(factory, FIXTURE, REPRO);
+  const expected = original.expected.slice(0, REPRO.pageSize);
+  const actual = original.pages[0];
+  const matches = actual.length === expected.length && actual.every((id, i) => id === expected[i]);
   return { cases: probe.cases, failures: probe.failures.length, noTieControl: probe.noTieControl,
-    directions: PRIORITIES, original: { options: REPRO, ...original }, witness: probe.witness };
+    directions: PRIORITIES, original: { options: REPRO, ...original }, witness: probe.witness,
+    firstPage: { expected, actual, matches },
+    allowedDiagnoses: DIAGNOSES.filter(diagnosis => !matches || diagnosis !== FIRST_PAGE_DIAGNOSIS) };
 }
 
 export function modelChoice(content, allowed) {
@@ -36,6 +42,19 @@ export function modelChoice(content, allowed) {
     Array.isArray(content) && content.length === 1 && content[0]?.type === 'text' ? content[0].text : null;
   const answer = typeof text === 'string' ? text.trim() : null;
   return allowed.includes(answer) ? answer : null;
+}
+
+export function diagnosisForRepair(evidence, content, log) {
+  const response = modelChoice(content, DIAGNOSES);
+  const accepted = response !== null && evidence.allowedDiagnoses.includes(response);
+  log('model_response', { nodeId: 'investigate', model: MODEL, response, accepted });
+  if (accepted || response === null) return response;
+
+  log('diagnosis_rejected', { response, reason: 'first-page-matches-expected', firstPage: evidence.firstPage });
+  const { boundary, expected, pages } = evidence.witness;
+  const nextExpected = expected[expected.indexOf(boundary) + 1];
+  const nextPage = pages[pages.findIndex(page => page.at(-1) === boundary) + 1];
+  return `After boundary ID ${boundary}, expected next ID ${nextExpected}; observed ${nextPage?.[0] ?? 'no ID'} on the next page. Diagnose independently from the evidence.`;
 }
 
 function example(failure) {
@@ -65,11 +84,11 @@ function repairPrompt(evidence, diagnosis) {
   return `Repair only the standalone exporter.mjs in this directory. No git, network, installs, tests, or other file edits. Do not inspect outside this directory.
 Contract: synchronous createExporter(records) returns {page, close}. Records have unique integer id, integer timestamp, string tenant. Keep tenant isolation, independently asc/desc timestamp and id directions (default asc), positive safe integer page size, and existing two-key {timestamp,id} cursors in every direction. Start at null and continue exclusively after both keys until a null nextCursor. Keep the public interface and SQLite parameter binding.
 Frozen verifier evidence: ${JSON.stringify(evidence)}
-Investigator diagnosis: ${diagnosis}
+Diagnostic guidance: ${diagnosis}
 Make the minimal source correction. Verification and the Sonar gate are separate.`;
 }
 
-export function makeWorkflow({ task, dir, identity, log, report, stable }) {
+export function makeWorkflow({ task, dir, identity, log, report, stable, factory = createExporter }) {
   const cwd = join(dir, 'candidate');
   const candidate = join(cwd, 'exporter.mjs');
   const marker = join(dir, 'repair-started.json');
@@ -80,13 +99,13 @@ export function makeWorkflow({ task, dir, identity, log, report, stable }) {
     throw new Error(reason);
   };
   const examiner = agent({ name: 'investigator', model: MODEL, tools: [], instructions:
-    `Diagnose the baseline keyset pagination failure from the evidence. Return exactly one of these short diagnoses and nothing else:\n${DIAGNOSES.join('\n')}` });
+    'Diagnose the baseline keyset pagination failure from the evidence. Return exactly one of its allowedDiagnoses and nothing else.' });
   const reviewer = agent({ name: 'reviewer', model: MODEL, tools: [], instructions:
     `Choose the mixed timestamp/ID sort directions most likely to catch a partial repair. All checks still run. Respond with exactly ${PRIORITIES.join(' or ')} and no other text.` });
   const scan = tool({ name: 'scan_baseline', description: 'Replay the frozen baseline and find a minimal witness.',
     inputSchema: {}, execute: () => {
       stable();
-      const evidence = baselineEvidence();
+      const evidence = baselineEvidence(factory);
       log('baseline', { evidence });
       if (!evidence.noTieControl.ok || !evidence.witness) fail('baseline-blocked', { evidence });
       log('handoff', { from: 'scan', to: 'investigate' });
@@ -95,8 +114,9 @@ export function makeWorkflow({ task, dir, identity, log, report, stable }) {
   const repair = tool({ name: 'repair_candidate', description: 'Repair one isolated exporter with Tirion.',
     inputSchema: { type: 'object', properties: { evidence: { type: 'object' }, diagnosis: {} },
       required: ['evidence', 'diagnosis'] }, execute: async ({ evidence, diagnosis: content }) => {
-      const diagnosis = modelChoice(content, DIAGNOSES);
+      const diagnosis = diagnosisForRepair(evidence, content, log);
       if (!diagnosis) fail('invalid-investigator-response', { evidence });
+      log('handoff', { from: 'investigate', to: 'repair' });
       try {
         stable();
         const saved = readReceipt(marker, receipt, cwd);
@@ -198,10 +218,10 @@ export function makeWorkflow({ task, dir, identity, log, report, stable }) {
         return;
       }
       log(kind, { nodeId, status: step?.status });
-      if (kind === 'workflow.step.finished' && (nodeId === 'investigate' || nodeId === 'review')) {
-        const response = modelChoice(step?.output?.content, nodeId === 'investigate' ? DIAGNOSES : PRIORITIES);
+      if (kind === 'workflow.step.finished' && nodeId === 'review') {
+        const response = modelChoice(step?.output?.content, PRIORITIES);
         log('model_response', { nodeId, model: MODEL, response, accepted: response !== null });
-        if (response) log('handoff', { from: nodeId, to: nodeId === 'investigate' ? 'repair' : 'verify' });
+        if (response) log('handoff', { from: nodeId, to: 'verify' });
       }
     },
   }) };

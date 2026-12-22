@@ -1,6 +1,10 @@
 # Night Shift — Row 103
 
-The sample exporter loses records when rows with the same timestamp land on opposite sides of a page break. Night Shift finds the missing row, asks Tirion for a repair, and checks the result without changing the tracked exporter. All records are synthetic.
+Row 103 catches paginated exports that finish successfully but silently skip records.
+
+The sample returns `101 102 | 104` instead of `101 102 | 103 104` (`|` marks the page break). Rows 102 and 103 share a timestamp, so continuing by timestamp alone skips 103. The replay checks first-page evidence as well as the final output, so it can check where pagination resumes, not just which records came back. Night Shift asks Tirion for a repair and checks it without changing the tracked exporter. All records are synthetic.
+
+Sonar Tirion authored the project code, tests and documentation and edits the exporter at runtime. Codex handled research, design, prompts, review, test execution and Git operations. Future AGI Omega coordinates two local Qwen agents via Ollama and runs the verification tools.
 
 ## Set up and reproduce
 
@@ -40,7 +44,7 @@ cat .row103/sample-repair/report.json
 npm run probe -- .row103/sample-repair/candidate/exporter.mjs
 ```
 
-- Task state, checkpoints, the candidate, events, and the report stay under the Git-ignored `.row103/` directory. Dependencies, `.env*`, traces, and logs are also ignored. Keep secrets out of the checkout and task inputs. Configure provider credentials in Tirion, not in the sample. The shift leaves Git unchanged and does not commit or push.
+- We used built-in workflow checkpoints created locally. Task state, checkpoints, the candidate, events, and the report stay under the Git-ignored `.row103/` directory. Dependencies, `.env*`, traces, and logs are also ignored. Keep secrets out of the checkout and task inputs. Configure provider credentials in Tirion, not in the sample. The shift leaves Git unchanged and does not commit or push.
 
 ## Drill an interruption separately
 
@@ -73,6 +77,17 @@ cat .row103/sample-drill/report.json
 node gate.mjs 123
 ```
 
-- The pre-check requires current successful SonarQube Cloud results on the PR and `main`, the candidate Actions check on the PR head or verified merge commit, and the harness check on `main`. Missing, stale, or non-passing evidence blocks it. Review any findings and rerun before deciding whether to merge manually. No Cloud gate pass or six-hour run is claimed.
+- The pre-check requires current successful SonarQube Cloud results on the PR and `main`, the candidate Actions check on the PR head or verified merge commit, and the harness check on `main`. Missing, stale, or non-passing evidence blocks it. Review any findings and rerun before deciding whether to merge manually.
+- After opening a draft PR containing only the exporter fix, run the handover from the unchanged base checkout. Replace `123` with the draft PR number.
+
+```sh
+node handover.mjs sample-drill 123 > morning.md
+```
+
+The handover checks the candidate file bytes against the repair receipt, confirms that the PR base SHA matches the checkout, and checks the GitHub check results. A new patch needs new verification.
+
+## SonarQube Cloud evidence
+
+See the [SonarQube Cloud summary for `main`](https://sonarcloud.io/summary/overall?id=labishbardiya_row-103&branch=main). The [scan of `ef35a848d9887aedcfc42294b2359d9963957cec`](https://github.com/labishbardiya/row-103/runs/157892825717) failed on rule `S4036`. Tirion fixed it by invoking Git as `/usr/bin/git` and setting a fixed `PATH`. See the [scan of the corrected commit `485dd3e`](https://github.com/labishbardiya/row-103/runs/157895120365).
 
 MIT License.

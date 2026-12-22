@@ -1,0 +1,9 @@
+2026-12-22T17:52:15Z START pid=57556 task=validation-01
+2026-12-22T17:52:44Z SIGNAL SIGKILL pid=57556 task=validation-01
+2026-12-22T17:52:44Z EXIT code=137
+bef94595b2504a0b4fbe05adee97fb85ef864c681bf68dae2be122d288d680e0  .row103/validation-01/candidate/exporter.mjs
+{"id":"workflow_checkpoint_30ef72b2-5af9-44c0-be95-abc2a77f99ad","completedNodeIds":["input","scan","investigate","repair","review"],"nextNodeIds":["verify"],"phase":"after_superstep"}
+2026-12-22T17:52:44Z RESUME pid=57900 task=validation-01
+2026-12-22T17:52:45Z EXIT code=0
+{"ok":true,"decision":"local-verification-passed-sonar-required","candidatePath":".row103/validation-01/candidate/exporter.mjs","nextAction":"Manually promote the candidate to a PR and run node gate.mjs <PR-number>. Do not merge without the separate Sonar gate."}
+bef94595b2504a0b4fbe05adee97fb85ef864c681bf68dae2be122d288d680e0  .row103/validation-01/candidate/exporter.mjs
