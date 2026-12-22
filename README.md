@@ -86,6 +86,21 @@ node handover.mjs sample-drill 123 > morning.md
 
 The handover checks the candidate file bytes against the repair receipt, confirms that the PR base SHA matches the checkout, and checks the GitHub check results. A new patch needs new verification.
 
+## NightWatch
+
+Use Node.js 24, an authenticated `gh` on `PATH`, and the Tirion and Ollama setup above. Use a different fresh ID for each invocation.
+
+```sh
+node nightwatch.mjs <fresh-id> --smoke
+node nightwatch.mjs <fresh-id>
+```
+
+The full shift schedules 37 ten-minute slots over 370 real minutes, with 100 fresh synthetic cases per slot and a separate fresh Omega/Tirion repair. The gate and handover inspect GitHub Sonar checks and PR content. Redacted output goes to `runs/ID/night-shift.log` and `runs/ID/morning-report.md`. NightWatch does not push or merge.
+
+The private implementation is bound to reviewed PR1 and its `validation-02` evidence in `.row103`. The files `events.jsonl`, `report.json`, and `candidate/exporter.mjs` under `.row103/validation-02/` are required only for pinned evidence. You cannot reproduce the live check without access.
+
+A failed Sonar check on the exact revision with an allowlisted annotation triggers an isolated Tirion repair, with one verifier retry and a local patch if verified. `SONAR_TOKEN` can be used to look up a missing rule. The workflow holds if evidence is missing or the gate is stale. A local candidate needs a new full test run and fresh Sonar results.
+
 ## SonarQube Cloud evidence
 
 See the [SonarQube Cloud summary for `main`](https://sonarcloud.io/summary/overall?id=labishbardiya_row-103&branch=main). The [scan of `ef35a848d9887aedcfc42294b2359d9963957cec`](https://github.com/labishbardiya/row-103/runs/157892825717) failed on rule `S4036`. Tirion fixed it by invoking Git as `/usr/bin/git` and setting a fixed `PATH`. See the [scan of the corrected commit `485dd3e`](https://github.com/labishbardiya/row-103/runs/157895120365).

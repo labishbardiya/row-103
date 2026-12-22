@@ -30,9 +30,15 @@ export function replay(createExporter, records, options) {
   const maxPages = expected.length + 1; // at most one nonempty page per row, plus EOF
   let cursor = null;
   let loop = null;
+  let invalidPage = false;
   try {
     for (let i = 0; i < maxPages; i++) {
       const { rows, nextCursor } = exporter.page({ ...options, cursor });
+      const last = rows.at(-1);
+      if (rows.length > options.pageSize || (nextCursor !== null &&
+          (!last || nextCursor.timestamp !== last.timestamp || nextCursor.id !== last.id))) {
+        invalidPage = true;
+      }
       pages.push(rows.map(row => row.id));
       cursor = nextCursor;
       if (cursor === null) break;
@@ -70,7 +76,7 @@ export function replay(createExporter, records, options) {
     }
   }
   const missing = expected.filter(id => !seen.has(id));
-  const ok = !missing.length && !duplicates.size && !unexpected.size && !misordered && !loop;
+  const ok = !missing.length && !duplicates.size && !unexpected.size && !misordered && !loop && !invalidPage;
   return { ok, expected, actual, pages, missing, duplicates: [...duplicates],
     unexpected: [...unexpected], misordered, loop };
 }

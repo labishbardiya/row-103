@@ -66,6 +66,36 @@ test('replay flags misordering even when no IDs are missing', () => {
   assert.deepEqual(result.missing, []);
 });
 
+test('replay rejects oversized pages and incorrect cursors even with all IDs in order', () => {
+  const sortRows = records => records.sort((a, b) => a.timestamp - b.timestamp || a.id - b.id);
+  const oversizedPage = records => ({
+    page: () => ({ rows: sortRows(records), nextCursor: null }),
+    close() {},
+  });
+  const incorrectCursor = records => {
+    const sorted = sortRows(records);
+    let offset = 0;
+    return {
+      page({ pageSize }) {
+        const rows = sorted.slice(offset, offset + pageSize);
+        offset += rows.length;
+        return { rows, nextCursor: offset < sorted.length ? { timestamp: 0, id: 103 } : null };
+      },
+      close() {},
+    };
+  };
+  for (const [candidate, pages] of [
+    [oversizedPage, [[101, 102, 103, 104]]],
+    [incorrectCursor, [[101, 102], [103, 104]]],
+  ]) {
+    const result = replay(candidate, FIXTURE, options);
+    assert.deepEqual(result.pages, pages);
+    assert.deepEqual(result.actual, result.expected);
+    assert.equal(result.loop, null);
+    assert.equal(result.ok, false);
+  }
+});
+
 test('probe includes the full size/direction matrix and a passing no-tie control', () => {
   const summary = runProbe();
   assert.equal(summary.cases, 4 * (5 + 7 + 7 + 4));

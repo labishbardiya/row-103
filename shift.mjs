@@ -138,7 +138,10 @@ export function makeWorkflow({ task, dir, identity, log, report, stable, factory
           writeFileSync(exporter, bytes(join(ROOT, baseSource)), { flag: 'wx', mode: 0o600 });
           const before = candidateHash(repairDir);
           log('repair_started', { hash: before });
-          const env = Object.fromEntries(Object.entries(process.env).filter(([key]) => !key.startsWith('GIT_')));
+          const env = {};
+          for (const key of ['PATH', 'HOME', 'TIRION_HOME', 'TMPDIR']) {
+            if (process.env[key] !== undefined) env[key] = process.env[key];
+          }
           env.GIT_CEILING_DIRECTORIES = tempRoot;
           const { stdout } = await exec('tirion', [
             '--build-provider-profile', identity.profile, '--build-base-model', identity.model,
