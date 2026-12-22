@@ -39,7 +39,9 @@ export function append(path, value) {
   try { writeFileSync(fd, `${JSON.stringify(value)}\n`); fsyncSync(fd); } finally { closeSync(fd); }
 }
 export function head(root) {
-  return execFileSync('git', ['rev-parse', '--verify', 'HEAD'], { cwd: root, encoding: 'utf8' }).trim();
+  return execFileSync('/usr/bin/git', ['rev-parse', '--verify', 'HEAD'], {
+    cwd: root, encoding: 'utf8', env: { PATH: '/usr/bin:/bin' },
+  }).trim();
 }
 
 export function candidateHash(cwd) {

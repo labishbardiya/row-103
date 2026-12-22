@@ -114,7 +114,7 @@ function flattenPages(pages, items) {
   if (!Array.isArray(pages) || pages.length === 0 || pages.some(page => !Array.isArray(items(page)))) {
     throw apiError();
   }
-  return pages.flatMap(items);
+  return pages.flatMap(page => items(page));
 }
 
 function readRuns(api, sha) {
@@ -198,7 +198,7 @@ export async function runGate(number, request = ghApi) {
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const arg = process.argv[2];
-  const number = process.argv.length === 3 && /^[1-9]\d*$/.test(arg ?? '') ? Number(arg) : NaN;
+  const number = process.argv.length === 3 && /^[1-9]\d*$/.test(arg ?? '') ? Number(arg) : Number.NaN;
   const result = await runGate(number);
   console.log(JSON.stringify(result));
   process.exitCode = result.ok ? 0 : 1;
