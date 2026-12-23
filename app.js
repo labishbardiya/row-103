@@ -361,4 +361,4 @@ async function load() {
 }
 
 $('retry').addEventListener('click', load);
-load();
+void load();
