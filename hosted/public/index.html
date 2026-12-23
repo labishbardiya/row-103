@@ -79,7 +79,7 @@
         <p id="idle" class="intro">Run a scan to see progress, line findings, and how the proposed change behaves on synthetic ties.</p>
         <p id="scan-error" class="error" role="alert" hidden></p>
         <div id="result" class="result" hidden>
-          <div class="section-head"><h3 id="verdict"></h3><span id="kind" class="badge" hidden></span></div>
+          <div class="section-head"><h3 id="verdict">Loading scan results…</h3><span id="kind" class="badge" hidden></span></div>
           <p id="summary"></p>
           <dl class="metrics" id="metrics" aria-label="Synthetic failing cases" hidden>
             <div><dt>Failures before</dt><dd id="before"></dd></div>
@@ -96,10 +96,14 @@
             <h3 id="review-title">Review the proposed change</h3>
             <p id="review-note" class="hint"></p>
             <h4 id="source-diff-title">Changed lines</h4>
-            <div id="source-diff" class="source-diff" role="region" aria-labelledby="source-diff-title" tabindex="0"></div>
+            <div id="source-diff" class="source-diff" role="region" aria-labelledby="source-diff-title"></div>
             <p id="publish-unavailable" class="hint">Draft publishing is unavailable for this scan. You can still review the source here.</p>
+            <p id="draft-lookup-status" class="hint" role="status" hidden></p>
             <form id="publish-form" hidden>
-              <label class="confirm"><input id="confirmed" type="checkbox" required> <span>I reviewed the exact change and confirmed the tie order matches the export policy and the ID used to break ties is unique.</span></label>
+              <button id="check-existing-draft" class="secondary" type="button">Check for existing draft</button>
+              <p class="hint">Read-only lookup of this exact change. Does not approve it or create or update anything.</p>
+              <p id="tie-order-note" class="hint">An ID breaks ties consistently. A random UUID does not prove which record was created last.</p>
+              <label class="confirm"><input id="confirmed" type="checkbox" aria-describedby="tie-order-note" required> <span>I reviewed the exact change and confirmed the tie order matches the export policy and the ID used to break ties is unique.</span></label>
               <button id="publish" class="primary" type="submit" disabled>Create GitHub draft PR</button>
               <p class="hint">Creates a draft against the scanned commit. Row 103 never merges it.</p>
             </form>
@@ -114,8 +118,8 @@
             <details id="source-details">
               <summary>Compare full source</summary>
               <div class="source-grid">
-                <div><h4 id="original-title">Original</h4><pre aria-labelledby="original-title" tabindex="0"><code id="original"></code></pre></div>
-                <div><h4 id="proposed-title">Proposed</h4><pre aria-labelledby="proposed-title" tabindex="0"><code id="proposed"></code></pre></div>
+                <div><h4 id="original-title">Original</h4><pre aria-labelledby="original-title"><code id="original"></code></pre></div>
+                <div><h4 id="proposed-title">Proposed</h4><pre aria-labelledby="proposed-title"><code id="proposed"></code></pre></div>
               </div>
             </details>
           </section>
@@ -140,7 +144,7 @@
         </div>
         <section class="event-section" aria-labelledby="event-title">
           <h3 id="event-title">Live event trail</h3>
-          <ol id="events" class="trail" role="log" aria-label="Scan events" aria-relevant="additions" tabindex="0" hidden></ol>
+          <ol id="events" class="trail" role="log" aria-label="Scan events" aria-relevant="additions" hidden></ol>
         </section>
       </section>
 
@@ -184,7 +188,7 @@
         <details class="cursor-audit" id="cursor-audit">
           <summary>Inspect page boundaries</summary>
           <p class="hint">Each line shows the IDs returned and the cursor used to resume the walk, or the end of data.</p>
-          <ol class="page-trace" id="page-trace" tabindex="0" aria-label="Synthetic pages and cursors"></ol>
+          <ol class="page-trace" id="page-trace" aria-label="Synthetic pages and cursors"></ol>
         </details>
       </section>
     </div>

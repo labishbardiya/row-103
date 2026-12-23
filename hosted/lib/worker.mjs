@@ -35,7 +35,7 @@ function scanInThread(source, schemaText, signal) {
     const abort = () => finish(false);
     const timer = setTimeout(abort, 5_000);
     signal?.addEventListener('abort', abort, { once: true });
-    if (signal?.aborted) abort();
+    if (signal?.aborted) void abort();
     worker.once('message', value => finish(true, value));
     worker.on('error', () => finish(false));
     worker.once('exit', () => finish(false));

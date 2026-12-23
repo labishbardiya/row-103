@@ -14,8 +14,8 @@ import { checkEvidence } from './gate.mjs';
 const ROOT = dirname(fileURLToPath(import.meta.url));
 export const INTERVAL = 600_000;
 const at = () => new Date().toISOString();
-const git = (root, args) => execFileSync('git', args, { cwd: root, encoding: 'utf8',
-  env: { PATH: process.env.PATH }, maxBuffer: 16 * 1024 * 1024 }).trim();
+const git = (root, args) => execFileSync('/usr/bin/git', args, { cwd: root, encoding: 'utf8',
+  env: { PATH: '/usr/bin:/bin' }, maxBuffer: 16 * 1024 * 1024 }).trim();
 const alive = pid => {
   if (!Number.isSafeInteger(pid) || pid < 1) return false;
   try { process.kill(pid, 0); return true; } catch (error) { return error.code !== 'ESRCH'; }

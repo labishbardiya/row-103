@@ -164,7 +164,9 @@ function syncControls() {
   $('sign-out').disabled = publishing || recovering || signingOut;
   $('publish-form').hidden = !eligible;
   $('publish-unavailable').hidden = eligible || Boolean(draft);
-  $('confirmed').disabled = publishing || signingOut;
+  $('check-existing-draft').disabled = !eligible || publishing || recovering || signingOut;
+  $('check-existing-draft').textContent = recovering ? 'Checking for existing draft…' : 'Check for existing draft';
+  $('confirmed').disabled = publishing || recovering || signingOut;
   $('publish').disabled = !eligible || publishing || recovering || signingOut || !$('confirmed').checked;
   $('publish').textContent = publishing ? 'Creating draft…' : 'Create GitHub draft PR';
 }
@@ -404,7 +406,7 @@ function resetEvidence() {
   draft = null;
   snapshot = null;
   $('events').replaceChildren();
-  for (const id of ['events', 'scan-error', 'result', 'review', 'draft', 'publish-error', 'metrics', 'scope']) $(id).hidden = true;
+  for (const id of ['events', 'scan-error', 'result', 'review', 'draft', 'publish-error', 'draft-lookup-status', 'metrics', 'scope']) $(id).hidden = true;
   $('scan-details').hidden = true;
   show('kind', '', false);
   for (const id of ['source-diff', 'original', 'proposed', 'before', 'after', 'static-summary']) $(id).textContent = '';
@@ -578,6 +580,35 @@ function restoreDraft(repo, pr) {
   $('workspace').classList.add('has-scan');
   void checkDraft(draft);
 }
+
+$('check-existing-draft').addEventListener('click', async () => {
+  if (recovering || publishing || signingOut || signedOut || !login || draft || !publishEligible(snapshot)) return;
+  const reviewed = snapshot;
+  const account = login;
+  const { repo, path, base, original, proposed, proof } = reviewed;
+  const current = () => snapshot === reviewed && login === account && !signedOut && !signingOut;
+  recovering = true;
+  show('draft-lookup-status', 'Checking for an existing draft of this exact change. Nothing will be written or approved.');
+  syncControls();
+  try {
+    const { pr } = await draftRequest({ action: 'recover', repo, path, base, original, proposed, proof }, AbortSignal.timeout(30_000));
+    if (!current()) return;
+    if (!pr) {
+      show('draft-lookup-status', 'No matching draft found. Nothing was written or approved. You can continue reviewing this scan.');
+      return;
+    }
+    restoreDraft(repo, pr);
+    show('draft-lookup-status', 'Existing draft found. Nothing was written or approved.');
+  } catch (error) {
+    if (!current()) return;
+    show('draft-lookup-status', error.status === 404
+      ? 'No matching draft found. Nothing was written or approved. You can continue reviewing this scan.'
+      : `${error.message || 'Could not check for an existing draft.'} Nothing was written or approved. You can retry this read-only lookup.`);
+  } finally {
+    recovering = false;
+    syncControls();
+  }
+});
 
 $('recover').addEventListener('click', async () => {
   if (recovering || publishing || signingOut || !login || !recoveryIntent) return;

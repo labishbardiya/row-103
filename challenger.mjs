@@ -142,7 +142,7 @@ export async function challenge(observe, priority, historical = null) {
 function observeCase(createExporter, { records, options }) {
   const trace = [];
   const cursors = new Set();
-  let exporter, cursor = null, observed = 0;
+  let exporter, cursor = null, observed = 0, closeFailed = false;
   try {
     exporter = createExporter(records.map(row => ({ ...row })));
     for (let i = 0; i <= records.length; i++) {
@@ -165,13 +165,13 @@ function observeCase(createExporter, { records, options }) {
       cursor = { timestamp: next[0], id: next[1] };
     }
   } catch {
-    return [...trace, null];
+    trace.push(null);
   } finally {
     if (exporter !== undefined) {
-      try { exporter.close(); } catch { return [null]; }
+      try { exporter.close(); } catch { closeFailed = true; }
     }
   }
-  return trace;
+  return closeFailed ? [null] : trace;
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {

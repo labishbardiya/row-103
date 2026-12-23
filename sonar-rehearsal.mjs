@@ -156,9 +156,11 @@ Make the minimal correction only inside head(root), preserving its behavior and 
 Read and edit this file only. No shell, git, network, tests, installs, code execution, or other writes.
 Verification is separate; this is a historical rehearsal, not a new Sonar gate.`;
 
-export const RETRY_FEEDBACK = `The first candidate did not match the required repair policy.
+export const RETRY_FEEDBACK = `The first candidate did not exactly reproduce the historical edit.
 Use a trusted system binary by absolute path AND a minimal system-only PATH environment in the child.
+Target host policy: resolve the binary under /usr/bin; the exact permitted PATH is /usr/bin:/bin.
 Use a multiline options object with 2-space indentation and a trailing comma; leave other options inline.
+Keep cwd, encoding and env together, in that order, on one indented line with a trailing comma, preserving the original quote style.
 Start again from the original source. Do not look up historical source or a replacement string.
 All original scope and tool restrictions still apply.`;
 

@@ -17,7 +17,7 @@ function scratch(t) {
 }
 function put(path, value) {
   mkdirSync(dirname(path), { recursive: true });
-  writeFileSync(path, typeof value === 'string' ? value : JSON.stringify(value));
+  writeFileSync(path, typeof value === 'string' ? value : JSON.stringify(value), { mode: 0o600 });
 }
 function worker(root, overrides = {}) {
   const candidatePath = '.row103/demo-work/candidate/exporter.mjs';

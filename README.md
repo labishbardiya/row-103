@@ -24,11 +24,16 @@ The hosted scanner reads UTF-8 `.js`, `.cjs`, `.mjs`, `.ts`, `.tsx`, `.sql`, and
 
 ## Reproduce the archive (Node.js 24)
 
-Keep this branch quickstart until the release changes are integrated:
+Clone the default branch; only if `reproduce.mjs` or `portable-night.mjs` is absent from `main`, use the PR fallback below:
 
 ```sh
-git clone --branch review/night-20261223-0005 https://github.com/labishbardiya/row-103.git
+git clone https://github.com/labishbardiya/row-103.git
 cd row-103
+# Fallback only if either release script is absent from main:
+if [ ! -f reproduce.mjs ] || [ ! -f portable-night.mjs ]; then
+  git fetch origin refs/pull/2/head
+  git switch --detach FETCH_HEAD
+fi
 npm ci --ignore-scripts
 npm run reproduce
 npm run dashboard
@@ -63,7 +68,7 @@ node portable-night.mjs resume sample-night
 
 The portable full run schedules **37 passes at least ten minutes apart**, spanning at least six hours between first and last starts; smoke runs two immediate distinct passes. It first verifies a separate fresh repair worker, then monitors the tracked sample against the broken fixture and reads public `main` Sonar checks. A fresh worker pass is **not** Sonar approval for that candidate. Reports and atomic slot evidence live in `.row103/portable-night/TASK/`; these are new evidence, not replacements for `runs/`. Failed/unknown gates, interrupted slots or excessive gaps prevent qualification; resumes never backfill elapsed time. No push, PR or merge is performed.
 
-**Crash recovery:** keep HEAD, tracked files and saved inputs unchanged. Resume only after the old runner and worker have exited; receipts/checkpoints must agree. Ambiguous launches, partial edits or changed evidence hold rather than silently retrying. For a single repair use `node shift.mjs resume sample-repair`. To drill interruption, start a fresh task with `ROW103_DRILL_PAUSE_MS=60000 node shift.mjs start sample-drill`; at `verify_started`, stop only the recorded child PID, wait for exit, then run `node shift.mjs resume sample-drill`. State stays under Git-ignored `.row103/`; the workflow does not commit or push.
+**Crash recovery:** keep HEAD, tracked files and saved inputs unchanged. Resume only after the old runner and worker have exited; receipts/checkpoints must agree. Ambiguous launches, partial edits or changed evidence hold rather than silently retrying. For a single repair use `node shift.mjs resume sample-repair`. To drill interruption, start a fresh task with `ROW103_DRILL_PAUSE_MS=60000 node shift.mjs start sample-drill`; at `verify_started`, stop only the recorded child PID, wait for exit, then run `node shift.mjs resume sample-drill`. State stays under Git-ignored `.row103/`; the workflow does not commit or push. [Recovery trace](runs/release-recovery.jsonl): frozen pre-release working tree at base `0bb890a`, start PID `2965`, resume PID `3511`; local verification passed, Sonar still required.
 
 **Independent challenger:** Omega’s investigator diagnoses the baseline; its reviewer chooses a mixed-direction priority, not which checks run. The historical matrix and no-tie control still run. [`challenger.mjs`](challenger.mjs) separately judges sandbox observation transcripts against a parent-side oracle, exercising dense ties, large IDs, negative timestamps, tenant boundaries and all sort directions. A reproducible failure can be reduced to a counterexample and sent to Tirion for **one bounded revision**. The original is retained, both checks rerun, and an interrupted revision is not repeated blindly. A local pass still requires human review and a new SHA-bound Sonar gate before promotion.
 
@@ -84,7 +89,11 @@ For a manually promoted repair, run `node gate.mjs 123` with your PR number and 
 
 ```sh
 node sonar-rehearsal.mjs
+# Optional, if authenticated in Tirion:
+ROW103_PROFILE=openai-codex ROW103_MODEL=gpt-6.1-sol node sonar-rehearsal.mjs
 ```
+
+[Sonar rehearsal](runs/release-sonar-rehearsal.json): the first candidate was rejected; the retry reproduced the exact historical edit, not a fresh gate.
 
 Requires Node 24, Tirion on `PATH`, local Ollama **`qwen2.5-coder:7b`** (the rehearsal’s fixed local default), historical Git objects, and public read-only evidence access. Omega reads the pinned failure/pass evidence, Tirion repairs an isolated copy, and an independent byte comparison checks the exact historical edit; repaired source is not executed. Reports go under `.row103/sonar-rehearsal-*/report.json`. No PR, upload or new Sonar scan/gate is created.
 

@@ -151,7 +151,7 @@ const tableKey = new RegExp(
   `^(?:CONSTRAINT\\s+${identifier}\\s+)?(PRIMARY\\s+KEY|UNIQUE)\\s*\\(\\s*(${identifier})\\s*\\)$`, 'i',
 );
 // Skip nested expressions and literals when splitting DDL or inspecting column constraints.
-const ddlToken = /'(?:[^']|'')*'|"(?:[^"]|"")*"|`(?:[^`]|``)*`|[(),;'"`]|[^(),;'"`]+/gy;
+const ddlToken = /'(?:[^']|'')*'|"(?:[^"]|"")*"|`(?:[^`]|``)*`|[(),;'"`]|[^(),;'"`]+/y;
 function ddlFields(source, start) {
   const fields = [];
   let depth = 0;
@@ -354,7 +354,7 @@ function sqlFindings(source, schema) {
     if (!dynamic && (!clause || !timestamp.test(column(clause[1])))) continue;
     const [, key, direction = 'ASC', otherKeys, limit, commaOffset, offset] = clause || dynamic;
     const preceding = source.slice(Math.max(0, queryStart - 4096), queryStart).split(';').at(-1);
-    const isolated = !/\b(?:UNION|INTERSECT|EXCEPT)(?:\s+(?:ALL|DISTINCT))?\s*\(*\s*$/i.test(preceding) &&
+    const isolated = !/\b(?:UNION|INTERSECT|EXCEPT)(?:\s+(?:ALL|DISTINCT))?\s*\(*$/i.test(preceding.trimEnd()) &&
       !/\bWITH\s+(?:RECURSIVE\s+)?[\w"`]+(?:\s*\([^()]*\))?\s+AS\s*(?:(?:NOT\s+)?MATERIALIZED\s+)?\(/i.test(preceding) &&
       !/\b(?:UNION|INTERSECT|EXCEPT|GROUP\s+BY|HAVING|WINDOW)\b/i.test(head);
     const relation = isolated && head.match(plainSelect);
