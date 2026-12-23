@@ -125,7 +125,7 @@ function canRepair(target, account, proposed) {
   return typeof proposed === 'string' && isAuthorizedOwner(target, account);
 }
 
-async function runScan(repo, path, account, emit) {
+export async function runScan(repo, path, account, emit, { chatLogin } = {}) {
   const { createOmega, defineWorkflow, toolStep } = await import('@future-agi/omega-core/framework');
   // Neither the source, token nor the scan output enters Omega state or tool results.
   let target;
@@ -153,7 +153,7 @@ async function runScan(repo, path, account, emit) {
   }, { arguments: {} });
   const workflow = defineWorkflow({ name: 'Hosted source scan', steps: [
     step('fetch', 'fetch_public_source', 'Pin and read a public GitHub source file.', async () => {
-      target = await loadTarget(repo, path, account?.token, { allowExample: true, account });
+      target = await loadTarget(repo, path, account?.token, { allowExample: !chatLogin, account });
     }),
     step('scan', 'scan_isolated_source', 'Run the trusted static scanner in isolation.', async () => {
       const schemaText = await loadSiblingSchema(repo, path, target.base, target.source);
@@ -174,7 +174,11 @@ async function runScan(repo, path, account, emit) {
     step('repair', 'repair', 'Verify the static proposal with Tirion for an authorized owner or the pinned public example.', async () => {
       const { proposed } = isolated.scan;
       const ownerRepair = canRepair(target, account, proposed);
-      if (!ownerRepair) {
+      // Linked chats can request read-only verification of the owner's public file.
+      // They have no GitHub token, never enter the publication-proof path.
+      const chatRepair = chatLogin && !target.fork && proposed !== null &&
+        target.owner.toLowerCase() === chatLogin.toLowerCase();
+      if (!ownerRepair && !chatRepair) {
         if (!target.publicExample || proposed === null) {
           if (proposed !== null) emit('Static preview only; Tirion verification was not run.');
           return;

@@ -1,0 +1,140 @@
+/* Hallmark — Row 103's Telegram walkthrough. */
+/* Keep simulated messages and the real connection in separate forms. */
+:root {
+  --chat: #e1edf6;
+  --sent: #d4f6cc;
+  --telegram: #126ca8;
+  --frame: #111827;
+  --glass: #ffffff;
+  --letter: #101b29;
+  --device-shadow: 0 24px 56px #18274123;
+}
+body { padding: 0; }
+.top {
+  display: flex;
+  align-items: center;
+  min-height: 64px;
+  gap: 12px;
+  padding: 0 4%;
+  border-bottom: 1px solid var(--line);
+}
+.top a { text-decoration: none; color: var(--muted); }
+.top .wordmark { padding: 0 24px 0 0; border-bottom: none; color: var(--ink); }
+.top #login { margin-left: auto; color: var(--cobalt); }
+main {
+  margin: clamp(24px, 6vh, 64px) auto;
+  width: min(94%, 968px);
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+  align-items: center;
+  gap: 28px clamp(36px, 7vw, 100px);
+}
+.guide { align-self: end; }
+.guide h1 { margin: 0 0 12px; font: 750 32px/1.18 var(--sans); letter-spacing: -.03em; max-width: none; }
+.guide p, .small { color: var(--muted); }
+.guide > p:first-of-type { font-size: 16px; line-height: 1.6; }
+.guide h2, .setup h2 { font: 670 17px/1.35 var(--sans); letter-spacing: -.01em; margin: 0 0 12px; }
+.guide h2 { margin-top: 28px; }
+.stories { display: grid; gap: 8px; }
+.stories button {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel);
+  color: var(--ink);
+  padding: 12px 16px;
+  font-weight: 600;
+  text-align: left;
+}
+.stories [aria-pressed=true] { color: var(--orange); background: var(--quiet); border-color: var(--cobalt); }
+.stories button:hover { border-color: var(--cobalt); }
+.small { font-size: 13px; margin-top: 12px; }
+.setup { border-top: 1px solid var(--line); padding-top: 24px; align-self: start; }
+#connect-form { margin-top: 12px; }
+.setup label { display: block; font-size: 13px; margin-bottom: 12px; }
+.setup input {
+  display: block;
+  margin-top: 4px;
+  width: 100%;
+  height: 38px;
+  padding: 0 12px;
+  border: 1px solid var(--muted);
+  border-radius: 6px;
+  font: 13px var(--mono);
+  color: var(--ink);
+  background: var(--panel);
+}
+.setup .primary { width: 100%; margin-top: 4px; }
+.phone {
+  grid-area: 1 / 2 / span 2 / 3;
+  justify-self: center;
+  width: min(100%, 388px);
+  height: clamp(544px, 78vh, 704px);
+  border: 8px solid var(--frame);
+  box-shadow: var(--device-shadow);
+  border-radius: 44px;
+  background: var(--chat);
+  color: var(--letter);
+  overflow: hidden;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+}
+.phone header, #composer {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: var(--glass);
+  padding: 20px 20px 12px;
+}
+.phone header strong { font-size: 16px; }
+.phone header small { display: block; color: var(--telegram); }
+.avatar, #composer button {
+  display: grid;
+  place-items: center;
+  background: var(--telegram);
+  color: var(--glass);
+  border-radius: 50%;
+  border: none;
+  width: 40px;
+  height: 40px;
+  flex: none;
+  font-weight: 750;
+}
+#reset { padding: 8px; background: transparent; color: var(--telegram); border: 0; margin-left: auto; }
+#conversation { padding: 20px 12px; overflow: auto; scrollbar-width: thin; }
+#conversation:focus-visible { outline-offset: -3px; }
+#conversation p {
+  width: fit-content;
+  max-width: 90%;
+  padding: 10px 13px;
+  background: var(--glass);
+  border-radius: 14px 14px 14px 4px;
+  margin-bottom: 8px;
+  font: 450 15px/1.4 var(--sans);
+  white-space: pre-wrap;
+}
+#conversation .mine { background: var(--sent); margin-left: auto; border-radius: 14px 14px 4px; }
+.replies { display: flex; flex-wrap: wrap; gap: 6px; }
+.replies > * {
+  border: 0;
+  border-radius: 8px;
+  background: var(--glass);
+  color: var(--telegram);
+  font-weight: 600;
+  text-decoration: none;
+  padding: 10px 12px;
+}
+.replies > :hover { text-decoration: underline; }
+#composer { padding: 12px 16px 20px; }
+#composer input { border: none; flex: 1; min-width: 0; padding: 10px; color: var(--letter); background: var(--glass); font-size: 16px; }
+@media (max-width: 740px) {
+  main { grid-template-columns: minmax(0, 1fr); width: min(92%, 476px); }
+  .phone { grid-area: auto; height: clamp(480px, 75svh, 660px); }
+  .top { font-size: 12px; gap: 8px; }
+  .top .wordmark { padding: 0; font-size: 16px; gap: 8px; }
+  .top a:not(.wordmark, #login), .top span { display: none; }
+  .phone header { padding-inline: 12px; gap: 8px; }
+  #reset { font-size: 13px; }
+}

@@ -4,6 +4,10 @@
       "includeFiles": "lib/scan.mjs",
       "maxDuration": 240
     },
+    "api/telegram.mjs": {
+      "includeFiles": "lib/scan.mjs",
+      "maxDuration": 240
+    },
     "api/*.mjs": {
       "includeFiles": "lib/scan.mjs",
       "maxDuration": 60

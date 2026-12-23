@@ -1,55 +1,63 @@
-# Night Shift — Row 103
+# Row 103
 
-**Try it: https://row-103.vercel.app/** — scan a public GitHub file, inspect the proposed diff, or play the synthetic export replay without signing in.
+[Open the scanner](https://row-103.vercel.app/) · [Read the morning report](https://labishbardiya.github.io/row-103/) · [Reproduce the results](#reproduce-the-archive-nodejs-24)
 
-An export can report success while silently skipping records. Timestamps are not unique: batch inserts, transaction timestamps, and limited clock precision can give different rows the same value. In the local fixture, rows 102 and 103 tie; resuming by timestamp alone returns `101 102 | 104`. Ordering **and continuing** by timestamp plus unique ID returns `101 102 | 103 104`. Verification checks page boundaries, not just final counts.
+An export can finish successfully and leave records behind. In our SQLite example, rows 102 and 103 have the same timestamp. The first page ends at row 102. Asking for a *later* timestamp skips row 103.
 
-## Choose your path
+| How the next page starts | Page 1 | Page 2 |
+| --- | --- | --- |
+| After the last timestamp | 101, 102 | 104 |
+| After the last timestamp and ID | 101, 102 | **103**, 104 |
 
-- **Demo:** open the hosted app, run the LeverageAI preset, then compare Original/Repaired in the browser replay. These are separate demonstrations.
-- **Reproduce recorded evidence:** use the Node 24 quickstart below; no AI or GitHub authentication, no six-hour wait.
-- **Build / run a fresh repair:** use the local workflow below. Hosted code is in [`hosted/`](hosted/); the local dashboard is a different, trusted-exporter workflow.
+Row 103 looks for these mistakes, tests proposed repairs on synthetic records and lets you review the change before opening a draft pull request. The fix uses a unique tie-breaker in both the sort order and the condition that starts the next page.
 
-### Hosted scope: top-one is not pagination
+## Try it
 
-The real follow-up is [LeverageAI PR #6](https://github.com/labishbardiya/LeverageAI/pull/6), separate from the overnight candidate. Its timestamp-only `LIMIT 1` can select different tied rows. Adding `id DESC` makes that choice deterministic; it does **not** establish which row is newer or prove production data loss. In the recorded disposable PostgreSQL 17 test, reversing insertion order changed line 220’s result from `101` to `103`; the tie-break returned `103` both times. The local exporter repair additionally fixes exclusive cursor continuation across pages and independently mixed timestamp/ID directions.
+1. Open the [export replay](https://row-103.vercel.app/#replay). Leave the page size at 100 with all timestamps tied. Switch from **Original** to **Repaired**. The browser simulation goes from 100 to 429 records. Expand **Inspect page boundaries** to see where each page starts.
+2. Open the [GitHub scanner](https://row-103.vercel.app/#scan), select **LeverageAI** and run a scan. Review the suggested change and the test results. Guests can use the example without signing in.
+3. Open the [overnight evidence](https://row-103.vercel.app/#report). Across 37 cycles, the original exporter failed **1,356 of 3,700** synthetic cases. The monitored repair failed **zero**. These results belong to the recorded SQLite run, separate from the browser simulation and the LeverageAI scan.
 
-The hosted scanner reads UTF-8 `.js`, `.cjs`, `.mjs`, `.ts`, `.tsx`, `.sql`, and `.py` files up to **96 KiB** from public, nonarchived GitHub repositories. It recognizes limited SQL timestamp-only `LIMIT`, `OFFSET`, and keyset patterns, not arbitrary ORM/application behavior. Proposals are conservative: the known exporter template and select simple top-N queries with ID evidence. A sibling `schema.sql` at the pinned commit can supply schema evidence; unknown schema is not a guarantee of unique, non-null IDs. No supported finding does not mean an app is safe.
+For live scans, see [hosted setup and permissions](hosted/README.md). For a trusted standalone exporter, see [the local workflow](#run-against-your-github-repository).
 
-- Source is text, never executed. Omega orchestrates scans. Guests use `worker_threads` for heap isolation (**not** a security sandbox); signed-in scans use a fresh deny-all Vercel Sandbox. Optional Tirion inference runs separately with tools disabled, no personal tokens, and only normalized simple SQL; its edit must exactly match the static proposal.
-- The read-only public LeverageAI preset pins `src/lib/db/postgres.ts` at `15ff1a557015cada58ca7cb39c7aa934013cc187`. It permits one live attempt per minute per function instance; throttled or unverified attempts remain static previews. Other live repairs require a signed-in repository owner. Guests cannot publish.
-- **Publishing is not static-only:** an owner of a public non-fork repository must review the exact edit and confirm the ID/tie policy. The server requires live Tirion verification, non-unsafe schema evidence, a passing independent synthetic SQLite challenge, and an expiring proof bound to the account, repository, path, base and exact source/edit. It revalidates the current base and proposal before publishing. Draft recovery is read-only; matching drafts can be reused. Nothing merges automatically. Sonar status must belong to the exact draft SHA.
-- The hosted challenge uses trusted synthetic fixtures and a restricted query grammar, not repository SQL execution. It checks ties, insertion orders, limits, filters and no-tie controls; unsupported edits cannot earn a publishing proof. It is not a production database test or a general correctness proof.
-- Owner scans sample the current file plus at most six prior revisions. History is bounded, may be incomplete, and does not follow renames or pagination. “Affected” means a supported text pattern matched a sampled revision—not lost rows, affected users, or the true introduction date.
+## Check a change from Telegram
+
+[Open the phone walkthrough](https://row-103.vercel.app/telegram.html) and choose **Switch to cursor pagination**. Reply about the session queries, then select **Run live scan** to check LeverageAI. The other examples show how a launch check and a morning review work.
+
+For a private conversation with [@row103bot](https://t.me/row103bot), sign in with GitHub, open **Telegram** in the dashboard and tap **Connect Telegram → Open Telegram → Start**. Chat scans are read-only. [Commands, coverage, scheduling and worker setup](telegram/README.md).
+
+## What a scan can tell you
+
+[LeverageAI PR #6](https://github.com/labishbardiya/LeverageAI/pull/6) shows a related issue. Its timestamp-only `LIMIT 1` query can pick either session when two sessions tie. In a disposable PostgreSQL 17 test, reversing insertion order changed the result on line 220 from `101` to `103`. Adding `id DESC` returned `103` both times. A random ID can settle a tie, but it cannot tell you which session happened last. That policy decision belongs to the reviewer.
+
+The hosted scanner reads a single UTF-8 source file up to **96 KiB** from a public, nonarchived GitHub repository. It supports `.js`, `.cjs`, `.mjs`, `.ts`, `.tsx`, `.sql` and `.py`. It recognizes a limited set of SQL timestamp patterns involving `LIMIT`, `OFFSET` and keyset pagination. It cannot evaluate arbitrary ORM logic or measure production data loss. An empty result only means no supported pattern matched.
+
+- Future AGI Omega coordinates the scan. The worker reads repository source as text. It never executes the application.
+- Sonar Tirion can propose a supported edit in isolation. An independent rule must reproduce it. A separate synthetic SQLite challenge checks ties, insertion orders, limits, filters and controls. A static preview alone cannot authorize a draft.
+- The owner reviews the exact diff and confirms the tie policy. Row 103 checks that the source and branch still match before publishing. SonarQube status must match the draft commit. Nothing merges automatically.
 
 ## Reproduce the archive (Node.js 24)
 
-Clone the default branch; only if `reproduce.mjs` or `portable-night.mjs` is absent from `main`, use the PR fallback below:
+Use the default branch. No model credentials, GitHub login or overnight wait are needed for this replay.
 
 ```sh
 git clone https://github.com/labishbardiya/row-103.git
 cd row-103
-# Fallback only if either release script is absent from main:
-if [ ! -f reproduce.mjs ] || [ ! -f portable-night.mjs ]; then
-  git fetch origin refs/pull/2/head
-  git switch --detach FETCH_HEAD
-fi
 npm ci --ignore-scripts
 npm run reproduce
 npm run dashboard
 ```
 
-Open [the local dashboard](http://127.0.0.1:4103/) for recorded evidence. [GitHub Pages](https://labishbardiya.github.io/row-103/) is static history only. `npm run reproduce` validates archived artifact bytes and reruns deterministic SQLite cases; it needs no Tirion, Ollama, AI authentication or GitHub authentication and does not rerun live CI.
+Open [the local dashboard](http://127.0.0.1:4103/) to inspect the run. `npm run reproduce` verifies four pinned files and reruns each deterministic SQLite sweep. It reads the archived check results without contacting live CI. [GitHub Pages](https://labishbardiya.github.io/row-103/) serves the static report.
 
-**Recorded run:** December 23, 2026, 00:05–06:15 IST. Across 37 cycles, the original failed **1,356/3,700** synthetic cases and the monitored candidate failed **0/3,700**. The separate fresh repair worker recorded **four handoffs and eight checkpoints**.
+The recorded run lasted from 00:05 to 06:15 IST on December 23, 2026. A separate repair worker recorded **four handoffs and eight checkpoints**.
 
-Evidence: [night-shift.log](runs/night-20261223-0005/night-shift.log) · [morning-report.md](runs/night-20261223-0005/morning-report.md) · [post-run-verification.json](runs/night-20261223-0005/post-run-verification.json) · [interruption and resume](runs/validation-01-interruption.txt).
+[Run log](runs/night-20261223-0005/night-shift.log) · [Morning report](runs/night-20261223-0005/morning-report.md) · [Verification receipt](runs/night-20261223-0005/post-run-verification.json) · [Interruption and resume](runs/validation-01-interruption.txt)
 
-[PR #1](https://github.com/labishbardiya/row-103/pull/1) supplied the monitored artifact. The fresh worker produced a byte-identical repair but did not replace PR #1 in overnight checks; it was verified afterward on [PR #2](https://github.com/labishbardiya/row-103/pull/2). Initial CI failed because a regression test assumed the live exporter was broken. Tirion isolated that baseline in [`fixtures/original.mjs`](fixtures/original.mjs), leaving [`sample/exporter.mjs`](sample/exporter.mjs) unchanged; subsequent CI and SonarQube Cloud gate passed. `npm run probe` now probes the repaired sample and passes by default. All replay and challenge records are synthetic; none is generated production data.
+The overnight workflow monitored the candidate from [PR #1](https://github.com/labishbardiya/row-103/pull/1). The fresh worker produced an identical repair. [PR #2](https://github.com/labishbardiya/row-103/pull/2) verified and merged the repair into `main`. The original regression test assumed the sample would always fail, so Tirion moved the broken baseline to [a separate fixture](fixtures/original.mjs). The [sample exporter](sample/exporter.mjs) now contains the repair. Keep both files byte-for-byte intact when reproducing the archive.
 
 ## Build and run fresh local evidence
 
-Use Node 24, Git, and `npm ci --ignore-scripts`; run `npm test` and `npm run probe`. `npm run probe -- fixtures/original.mjs` demonstrates the original failure (expected exit 1). Current release additions may remain unintegrated on the clone branch above; these commands describe the files in this checkout, not a claim that every addition is published.
+Use Node.js 24 and Git. After installing the dependencies above, run `npm test` and `npm run probe`. To see the original failure, run `npm run probe -- fixtures/original.mjs` and expect exit code 1.
 
 Live repair needs Sonar Tirion on `PATH` with a configured provider (default `openai-codex`, model `gpt-6.2-sol`; override with `ROW103_PROFILE` / `ROW103_MODEL`), local Ollama with `qwen2.5vl:3b`, and macOS `sandbox-exec` or working Linux `bwrap` for candidate execution. Keep secrets out of source and task inputs. Configure credentials in Tirion, not the sample.
 
@@ -72,8 +80,7 @@ The portable full run schedules **37 passes at least ten minutes apart**, spanni
 
 **Independent challenger:** Omega’s investigator diagnoses the baseline; its reviewer chooses a mixed-direction priority, not which checks run. The historical matrix and no-tie control still run. [`challenger.mjs`](challenger.mjs) separately judges sandbox observation transcripts against a parent-side oracle, exercising dense ties, large IDs, negative timestamps, tenant boundaries and all sort directions. A reproducible failure can be reduced to a counterexample and sent to Tirion for **one bounded revision**. The original is retained, both checks rerun, and an interrupted revision is not repeated blindly. A local pass still requires human review and a new SHA-bound Sonar gate before promotion.
 
-<details>
-<summary>Optional live dashboard and promotion</summary>
+## Run against your GitHub repository
 
 The loopback dashboard’s live path needs authenticated GitHub CLI access, Tirion, the execution sandbox and SonarQube Cloud PR analysis. It reads the target’s GitHub default branch, not this checkout. Only personally owned, non-fork repositories and trusted standalone UTF-8 `.mjs` exporters (≤64 KB; only `node:sqlite` static import) are supported—not arbitrary apps. It executes exporter code locally and sends repair source to the configured model; keep the dashboard unexposed.
 
@@ -82,8 +89,6 @@ Contract: synchronous `createExporter(records)` accepts `{id, timestamp, tenant}
 Review the diff before explicitly approving a draft; writes happen only after approval and nothing merges automatically. A reused draft’s PASS revalidates its existing exact-head Sonar check, not a new scan. The runner holds one job in memory, polls for up to five minutes, then supports manual recheck.
 
 For a manually promoted repair, run `node gate.mjs 123` with your PR number and authenticated access, then `node handover.mjs sample-drill 123 > morning.md` from the unchanged base checkout. Gate requires current passing Sonar results on PR and `main`, candidate Actions evidence on the PR head or verified merge commit, and the harness on `main`. Handover binds candidate bytes, receipt, PR base and check results. Missing/stale evidence blocks; a new patch needs new verification.
-
-</details>
 
 ## Historical Sonar rehearsal (not a new gate)
 
@@ -110,8 +115,10 @@ Historical invocations: `node nightwatch.mjs fresh-smoke-id --smoke` or `node ni
 
 ## Tools and authorship disclosure
 
-**Sonar Tirion implemented the product changes. Codex and subagents directed tasks, reviewed, tested and handled release.** Future AGI Omega orchestrates workflows, checkpoints and verification tools; local Qwen via Ollama investigates/reviews, and SonarQube Cloud supplies the separate static-analysis gate. **o11 Launch Video Kit** was used for the opening clip. No generated production data was used.
+Sonar Tirion authored the recorded exporter repairs and implementation work documented in the edit trails. Codex and subagents directed tasks, reviewed code, tested the workflows and implemented the Telegram integration and worked on the dashboard and documentation. Future AGI Omega coordinates agents and checkpoints. Local Qwen via Ollama investigates and reviews the exporter, and SonarQube Cloud provides static analysis. The opening clip used o11 Launch Video Kit.
 
-Existing edit trails: [Tirion](runs/tirion-edits.jsonl) · [hosted](runs/hosted-tirion-edits.jsonl) · [dashboard](runs/dashboard-tirion-edits.jsonl) · [live](runs/live-tirion-edits.jsonl) · [NightWatch](runs/nightwatch-tirion-edits.jsonl). Release edit trail: `runs/release-tirion-edits.jsonl` (pending integration in this checkout).
+[Tirion edits](runs/tirion-edits.jsonl) · [Hosted scanner](runs/hosted-tirion-edits.jsonl) · [Dashboard](runs/dashboard-tirion-edits.jsonl) · [Local workflow](runs/live-tirion-edits.jsonl) · [NightWatch](runs/nightwatch-tirion-edits.jsonl) · [Release](runs/release-tirion-edits.jsonl)
 
-MIT License.
+## License
+
+[MIT](LICENSE). The dashboard includes [Inter](hosted/public/inter-LICENSE.txt) and [Lucide icons](hosted/public/lucide-LICENSE.txt) under their respective licenses.

@@ -4,43 +4,203 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="Inspect a GitHub file for SQL pagination that can skip tied rows.">
-  <title>Row 103 — GitHub export scanner</title>
-  <link rel="stylesheet" href="/style.css">
-  <script type="module" src="/app.js"></script>
+  <title>Row 103 — Morning dashboard</title>
+  <link rel="stylesheet" href="./style.css">
+  <script type="module" src="./app.js"></script>
+  <link rel="stylesheet" href="./workspace.css">
+  <script type="module" src="./workspace.js"></script>
 </head>
 <body>
   <a class="skip" href="#scan">Skip to scanner</a>
-  <header class="mast wrap">
-    <a class="brand" href="/" aria-label="Row 103 home">
-      <svg class="brand-mark" viewBox="0 0 40 34" width="40" height="34" aria-hidden="true" focusable="false">
-        <path fill="currentColor" fill-rule="evenodd" d="M2 1h26l10 10v22H2V1Zm5 6h4v4H7V7Zm0 8h4v4H7v-4Zm0 8h4v4H7v-4Zm9-16h10v3H16V7Zm0 8h16v3H16v-3Zm0 8h12v3H16v-3Z"/>
-        <path fill="var(--cobalt)" d="M29 1v9h9z"/>
-      </svg><span>Row 103<small>Export diagnostics</small></span>
-    </a>
-    <nav class="mast-nav" aria-label="Workspace">
-      <a href="#scan"><span aria-hidden="true">01</span> Scan</a>
-      <a href="#replay"><span aria-hidden="true">02</span> Replay</a>
-      <a href="#report"><span aria-hidden="true">03</span> Report</a>
-    </nav>
-    <div class="account">
+<svg width="0" height="0" aria-hidden="true" class="icons"><symbol id="i-layers-3" viewBox="0 0 24 24">
+  <path d="M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z" />
+  <path d="M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12" />
+  <path d="M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17" />
+</symbol>
+<symbol id="i-house" viewBox="0 0 24 24">
+  <path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8" />
+  <path d="M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
+</symbol>
+<symbol id="i-chart-no-axes-column" viewBox="0 0 24 24">
+  <path d="M5 21v-6" />
+  <path d="M12 21V3" />
+  <path d="M19 21V9" />
+</symbol>
+<symbol id="i-history" viewBox="0 0 24 24">
+  <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+  <path d="M3 3v5h5" />
+  <path d="M12 7v5l4 2" />
+</symbol>
+<symbol id="i-folder-git-2" viewBox="0 0 24 24">
+  <path d="M18 19a5 5 0 0 1-5-5v8" />
+  <path d="M9 20H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H20a2 2 0 0 1 2 2v5" />
+  <circle cx="13" cy="12" r="2" />
+  <circle cx="20" cy="19" r="2" />
+</symbol>
+<symbol id="i-panels-top-left" viewBox="0 0 24 24">
+  <rect width="18" height="18" x="3" y="3" rx="2" />
+  <path d="M3 9h18" />
+  <path d="M9 21V9" />
+</symbol>
+<symbol id="i-git-pull-request" viewBox="0 0 24 24">
+  <circle cx="18" cy="18" r="3" />
+  <circle cx="6" cy="6" r="3" />
+  <path d="M13 6h3a2 2 0 0 1 2 2v7" />
+  <line x1="6" x2="6" y1="9" y2="21" />
+</symbol>
+<symbol id="i-clipboard-check" viewBox="0 0 24 24">
+  <rect width="8" height="4" x="8" y="2" rx="1" ry="1" />
+  <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2" />
+  <path d="m9 14 2 2 4-4" />
+</symbol>
+<symbol id="i-shield-check" viewBox="0 0 24 24">
+  <path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z" />
+  <path d="m9 12 2 2 4-4" />
+</symbol>
+<symbol id="i-rotate-ccw" viewBox="0 0 24 24">
+  <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+  <path d="M3 3v5h5" />
+</symbol>
+<symbol id="i-code-xml" viewBox="0 0 24 24">
+  <path d="m18 16 4-4-4-4" />
+  <path d="m6 8-4 4 4 4" />
+  <path d="m14.5 4-5 16" />
+</symbol>
+<symbol id="i-book-open" viewBox="0 0 24 24">
+  <path d="M12 5v16" />
+  <path d="M20.001 19A2 2 0 0 0 22 17V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2z" />
+</symbol>
+<symbol id="i-settings" viewBox="0 0 24 24">
+  <path d="M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915" />
+  <circle cx="12" cy="12" r="3" />
+</symbol>
+<symbol id="i-circle-help" viewBox="0 0 24 24">
+  <circle cx="12" cy="12" r="10" />
+  <path d="M9 9.5a3 2.5 0 0 1 6 0c0 2-2 2-3 3.5" />
+  <path d="M12 17h.01" />
+</symbol>
+<symbol id="i-menu" viewBox="0 0 24 24">
+  <path d="M4 5h16" />
+  <path d="M4 12h16" />
+  <path d="M4 19h16" />
+</symbol>
+<symbol id="i-search" viewBox="0 0 24 24">
+  <path d="m21 21-4.34-4.34" />
+  <circle cx="11" cy="11" r="8" />
+</symbol>
+<symbol id="i-sun" viewBox="0 0 24 24">
+  <circle cx="12" cy="12" r="4" />
+  <path d="M12 2v2" />
+  <path d="M12 20v2" />
+  <path d="m4.93 4.93 1.41 1.41" />
+  <path d="m17.66 17.66 1.41 1.41" />
+  <path d="M2 12h2" />
+  <path d="M20 12h2" />
+  <path d="m6.34 17.66-1.41 1.41" />
+  <path d="m19.07 4.93-1.41 1.41" />
+</symbol>
+<symbol id="i-bell" viewBox="0 0 24 24">
+  <path d="M10.268 21a2 2 0 0 0 3.464 0" />
+  <path d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326" />
+</symbol>
+<symbol id="i-user-round" viewBox="0 0 24 24">
+  <circle cx="12" cy="8" r="5" />
+  <path d="M20 21a8 8 0 0 0-16 0" />
+</symbol>
+<symbol id="i-chevron-down" viewBox="0 0 24 24">
+  <path d="m6 9 6 6 6-6" />
+</symbol>
+<symbol id="i-database" viewBox="0 0 24 24">
+  <ellipse cx="12" cy="5" rx="9" ry="3" />
+  <path d="M3 5v14a9 3 0 0 0 18 0V5" />
+  <path d="M3 12a9 3 0 0 0 18 0" />
+</symbol>
+<symbol id="i-repeat-2" viewBox="0 0 24 24">
+  <path d="m2 9 3-3 3 3" />
+  <path d="M13 18H7a2 2 0 0 1-2-2V6" />
+  <path d="m22 15-3 3-3-3" />
+  <path d="M11 6h6a2 2 0 0 1 2 2v10" />
+</symbol>
+<symbol id="i-triangle-alert" viewBox="0 0 24 24">
+  <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3" />
+  <path d="M12 9v4" />
+  <path d="M12 17h.01" />
+</symbol>
+<symbol id="i-circle-check" viewBox="0 0 24 24">
+  <circle cx="12" cy="12" r="10" />
+  <path d="m16 9-5.5 5.5L8 12" />
+</symbol>
+<symbol id="i-clock-3" viewBox="0 0 24 24">
+  <circle cx="12" cy="12" r="10" />
+  <path d="M12 6v6h4" />
+</symbol></svg>
+<aside id="rail"><button id="dismiss" type="button" class="tool" aria-label="Close sidebar">×</button>
+ <a class="wordmark" href="#overview"><svg class="ico" aria-hidden="true"><use href="#i-layers-3"/></svg>Row 103</a>
+ <nav aria-label="Workspace">
+ <h3>Overview</h3>
+ <a href="#overview"><svg class="ico" aria-hidden="true"><use href="#i-house"/></svg><span>Dashboard</span></a>
+ <a href="#analytics"><svg class="ico" aria-hidden="true"><use href="#i-chart-no-axes-column"/></svg><span>Analytics</span></a>
+ <a href="#cycles"><svg class="ico" aria-hidden="true"><use href="#i-history"/></svg><span>Cycle history</span><b>37</b></a>
+ <h3>Workspace</h3>
+ <a href="#scan"><svg class="ico" aria-hidden="true"><use href="#i-folder-git-2"/></svg><span>GitHub scan</span></a>
+ <a href="#replay"><svg class="ico" aria-hidden="true"><use href="#i-panels-top-left"/></svg><span>Export replay</span></a>
+ <a href="https://github.com/labishbardiya/LeverageAI/pull/6"><svg class="ico" aria-hidden="true"><use href="#i-git-pull-request"/></svg><span>Draft PR</span><b>#6</b></a>
+ <a id="telegram-link" href="/telegram.html"><svg viewBox="0 0 24 24" class="ico" aria-hidden="true"><path d="M15 16 21 3 2 11l7 3 3 7 3-5ZM9 14 21 3"/></svg><span>Telegram</span></a>
+ <h3>Verification</h3>
+ <a href="#report"><svg class="ico" aria-hidden="true"><use href="#i-clipboard-check"/></svg><span>Morning report</span></a>
+ <a href="#proof"><svg class="ico" aria-hidden="true"><use href="#i-shield-check"/></svg><span>Quality checks</span></a>
+ <a href="#recovery-proof"><svg class="ico" aria-hidden="true"><use href="#i-rotate-ccw"/></svg><span>Crash recovery</span></a>
+ <h3>Resources</h3>
+ <a href="https://github.com/labishbardiya/row-103"><svg class="ico" aria-hidden="true"><use href="#i-code-xml"/></svg><span>Source code</span></a>
+ <a href="https://github.com/labishbardiya/row-103#readme"><svg class="ico" aria-hidden="true"><use href="#i-book-open"/></svg><span>Documentation</span></a>
+ </nav>
+ <div class="bottom"><a href="#preferences"><svg class="ico" aria-hidden="true"><use href="#i-settings"/></svg><span>Settings</span></a><a href="https://github.com/labishbardiya/row-103/issues"><svg class="ico" aria-hidden="true"><use href="#i-circle-help"/></svg><span>Help</span></a></div>
+</aside>
+<button id="shade" aria-label="Close navigation" hidden></button>
+<header class="toolbar">
+ <button type="button" class="tool" id="menu" title="Toggle menu" aria-label="Toggle menu"><svg class="ico" aria-hidden="true"><use href="#i-menu"/></svg></button>
+ <a href="#overview" class="crumb"><svg class="ico" aria-hidden="true"><use href="#i-house"/></svg>Dashboard <span>/</span> <strong id="current">Overview</strong></a>
+ <div class="lookup"><svg class="ico" aria-hidden="true"><use href="#i-search"/></svg><input type="search" id="jump" placeholder="Search…" aria-label="Search workspace" autocomplete="off" aria-controls="matches"><div id="matches" hidden></div></div>
+ <button type="button" class="tool" id="theme" title="Toggle theme" aria-label="Toggle theme"><svg class="ico" aria-hidden="true"><use href="#i-sun"/></svg></button>
+ <button type="button" class="tool" id="alerts" title="Run updates" aria-label="Run updates"><svg class="ico" aria-hidden="true"><use href="#i-bell"/></svg></button>
+ <button type="button" class="tool" id="options" title="Settings" aria-label="Settings"><svg class="ico" aria-hidden="true"><use href="#i-settings"/></svg></button>
+ <button class="identity" id="profile" aria-label="GitHub account" aria-expanded="false"><span><svg class="ico" aria-hidden="true"><use href="#i-user-round"/></svg></span><span><strong id="username">Guest</strong><small>GitHub account</small></span><svg class="ico" aria-hidden="true"><use href="#i-chevron-down"/></svg></button>
+ <div class="popup" id="auth-panel" hidden>    <div class="account">
       <span id="auth-state" role="status">Checking GitHub sign-in…</span>
       <a id="sign-in" href="/api/auth?action=login" hidden>Sign in with GitHub</a>
       <a id="install" hidden>Install GitHub App</a>
       <button id="sign-out" class="text-button" type="button" hidden>Sign out</button>
     </div>
-  </header>
+</div>
+ <div class="popup" id="updates" hidden><strong>Run updates</strong><a href="#report">Overnight report available</a><a href="#scan" id="scan-update">Open GitHub scanner</a></div>
+</header>
+<main class="wrap">
+ <section id="overview">
+  <div class="titlebar"><div><h1>Morning dashboard</h1><p>Overnight export verification for 23 Dec 2026 using synthetic SQLite data.</p></div>
+  <div><a href="#scan">New scan</a><a href="#replay">Replay export</a></div></div>
+  <div class="numbers">
+<article><div><svg class="ico" aria-hidden="true"><use href="#i-database"/></svg><small>SQLite</small></div><strong>3,700</strong><h3>Test cases</h3><p>100 per cycle</p></article>
+<article><div><svg class="ico" aria-hidden="true"><use href="#i-repeat-2"/></svg><small>100%</small></div><strong>37 / 37</strong><h3>Cycles</h3><p>All completed</p></article>
+<article><div><svg class="ico" aria-hidden="true"><use href="#i-triangle-alert"/></svg><small>36.6%</small></div><strong>1,356</strong><h3>Original</h3><p>Failed cases</p></article>
+<article><div><svg class="ico" aria-hidden="true"><use href="#i-circle-check"/></svg><small>0%</small></div><strong>0</strong><h3>Repaired</h3><p>Failed cases</p></article>
+<article><div><svg class="ico" aria-hidden="true"><use href="#i-shield-check"/></svg><small>100%</small></div><strong>37</strong><h3>Gate passes</h3><p>Sonar checks</p></article>
+<article><div><svg class="ico" aria-hidden="true"><use href="#i-clock-3"/></svg><small>Night</small></div><strong>6h 10m</strong><h3>Run time</h3><p>Unattended</p></article>
 
-  <main class="wrap">
+  </div>
+  <div id="analytics">
+   <article><div><h2>Failures per cycle</h2><select id="range" aria-label="Chart range"><option value="37">All 37 cycles</option><option value="12">Last 12 cycles</option><option value="6">Last 6 cycles</option></select></div>
+    <p class="keys"><span>Original</span><span>Repaired</span></p><div id="trend"></div></article>
+   <article><div><h2>Cycle duration</h2><span>Seconds</span></div><p class="keys"><span>Average by hour (IST)</span></p><div id="bars"></div></article>
+  </div>
+  <article id="cycles"><div><h2>Cycle history</h2><button id="expand" class="secondary">View all</button></div>
+   <div class="table-scroll"><table><thead><tr><th>Cycle</th><th>Time (IST)</th><th>Original failures</th><th>Repaired failures</th><th>Gate</th><th>Duration</th></tr></thead><tbody id="history-rows"></tbody></table></div></article>
+ </section>
     <div class="workspace" id="workspace">
       <section class="scan" id="scan" aria-labelledby="scan-title">
-        <div class="scan-intro">
-          <p class="kicker">01 / SQL pagination scanner</p>
-          <h1 id="title">Find the rows your export skips.</h1>
-          <p class="lede">An export can finish successfully and still miss records tied at a page boundary.</p>
-        </div>
         <h2 id="scan-title">Scan a GitHub file</h2>
-        <p class="intro scan-scope">Inspect SQL as text. Your source is never executed.</p>
+        <p class="intro scan-scope">Find queries that can skip rows with the same timestamp. Your code is never executed.</p>
         <p id="active-target" class="active-target" hidden><strong id="active-repo"></strong><code id="active-path"></code></p>
+        <p id="review-source" class="hint" hidden></p>
         <form id="scan-form">
           <fieldset id="target-fields">
             <legend class="sr-only">GitHub scan target</legend>
@@ -73,7 +233,7 @@
 
       <section class="evidence" id="scan-output" aria-labelledby="evidence-title" hidden>
         <div class="section-head">
-          <div><p class="kicker">01 / Current scan</p><h2 id="evidence-title" tabindex="-1">Scan results</h2></div>
+          <div><h2 id="evidence-title" tabindex="-1">Scan results</h2></div>
           <p id="scan-state" class="badge" role="status">Ready</p>
         </div>
         <p id="idle" class="intro">Run a scan to see progress, line findings, and how the proposed change behaves on synthetic ties.</p>
@@ -150,7 +310,7 @@
 
       <section class="replay" id="replay" aria-labelledby="replay-title">
         <div class="section-head replay-head">
-          <div><p class="kicker">02 / Synthetic replay</p><h2 id="replay-title">The missing records</h2></div>
+          <div><h2 id="replay-title">The missing records</h2></div>
           <span class="badge local">In-browser simulation</span>
         </div>
         <p class="intro">Walk 429 synthetic records with a modeled page limit and cursor. This independent demonstration is not the target app or its scan result. No GitHub source or database is executed.</p>
@@ -195,7 +355,7 @@
 
     <section class="report" id="report" aria-labelledby="report-title">
       <div class="section-head report-header">
-        <div><p class="kicker">03 / Historical evidence</p><h2 id="report-title">Overnight verification</h2></div>
+        <div><h2 id="report-title">Overnight verification</h2></div>
         <span class="badge archive">Archived · 23 Dec 2026</span>
       </div>
       <p class="intro"><code>night-20261223-0005</code> · A completed 6h 10m run. These are recorded synthetic SQLite results, separate from the current scan and browser replay.</p>
@@ -205,13 +365,13 @@
         <div><dt>Monitored PR #1 failures</dt><dd>0 / 3,700</dd></div>
       </dl>
       <div class="report-notes">
-        <div><h3>Run archive</h3><p>No failed gates, blocked validations, or missed slots were recorded.</p>
+        <div id="proof"><h3>Run archive</h3><p>No failed gates, blocked validations, or missed slots were recorded.</p>
           <ul class="evidence-links">
             <li><a href="https://github.com/labishbardiya/row-103/blob/9fc0db5897621f258cdcbec17780bbdd20b4ba1f/runs/night-20261223-0005/morning-report.md">Pinned morning report</a></li>
             <li><a href="https://github.com/labishbardiya/row-103/blob/9fc0db5897621f258cdcbec17780bbdd20b4ba1f/runs/night-20261223-0005/night-shift.log">Pinned structured log</a></li>
           </ul>
         </div>
-        <div><h3>Recovery and follow-up</h3><p>A separate interruption drill resumed at verification. Post-run CI and Sonar checks passed after isolating the broken baseline in a fixture.</p>
+        <div id="recovery-proof"><h3>Recovery and follow-up</h3><p>A separate interruption drill resumed at verification. Post-run CI and Sonar checks passed after isolating the broken baseline in a fixture.</p>
           <ul class="evidence-links">
             <li><a href="https://github.com/labishbardiya/row-103/blob/9fc0db5897621f258cdcbec17780bbdd20b4ba1f/runs/validation-01-interruption.txt">Interruption and resume log</a></li>
             <li><a href="https://github.com/labishbardiya/row-103/blob/9fc0db5897621f258cdcbec17780bbdd20b4ba1f/runs/night-20261223-0005/post-run-verification.json">Post-run verification</a></li>
@@ -222,7 +382,7 @@
         </div>
       </div>
     </section>
-  </main>
+  <dialog id="preferences"><form method="dialog"><button class="secondary">Close</button></form><h2>Settings</h2><label><input type="checkbox" id="night"> Dark theme</label><label><input type="checkbox" id="compact"> Compact cycle history</label></dialog></main>
 
   <footer class="wrap foot"><span>Row 103 · SQL pagination review</span><a href="https://labishbardiya.github.io/row-103/">Read the overnight report ↗</a></footer>
 </body>

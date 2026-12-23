@@ -4,6 +4,7 @@
   "type": "module",
   "engines": { "node": ">=24" },
   "scripts": {
+    "telegram": "node --env-file-if-exists=.env.telegram telegram/bot.mjs",
     "test": "node --test",
     "probe": "node replay.mjs",
     "reproduce": "node reproduce.mjs",
