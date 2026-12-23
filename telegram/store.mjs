@@ -9,7 +9,8 @@ export function openStore(path, { key, origin }) {
     CREATE TABLE IF NOT EXISTS chats(id INTEGER PRIMARY KEY, state TEXT NOT NULL);
     CREATE TABLE IF NOT EXISTS redeemed(hash TEXT PRIMARY KEY, expires INTEGER NOT NULL);
     CREATE TABLE IF NOT EXISTS cursor(id INTEGER PRIMARY KEY, last INTEGER);
-    CREATE TABLE IF NOT EXISTS outbox(id INTEGER PRIMARY KEY, chat INTEGER, payload TEXT, attempts INTEGER DEFAULT 0, due INTEGER DEFAULT 0);`);
+    CREATE TABLE IF NOT EXISTS outbox(id INTEGER PRIMARY KEY, chat INTEGER, payload TEXT, attempts INTEGER DEFAULT 0, due INTEGER DEFAULT 0);
+    CREATE INDEX IF NOT EXISTS outbox_chat_order ON outbox(chat, id);`);
   const get = (chat) => JSON.parse(db.prepare('SELECT state FROM chats WHERE id=?').get(chat)?.state ?? '{}');
   // A single poller owns the database. Avoid parsing every idle chat twice a second.
   let wakeAt = 0;
@@ -47,7 +48,7 @@ export function openStore(path, { key, origin }) {
       if (!cb && typeof message.text !== 'string') return;
       const input = { text: cb ? '' : message.text, callback: cb?.data };
       let s = get(chat);
-      const match = /^\/start\s+(\S+)$/.exec(input.text);
+      const match = /^\/start\s+(\S+)$/i.exec(input.text.trim());
       if (match) {
         const info = readLink(match[1], key, now);
         db.prepare('DELETE FROM redeemed WHERE expires<=?').run(now);
@@ -57,7 +58,10 @@ export function openStore(path, { key, origin }) {
           !db.prepare('INSERT OR IGNORE INTO redeemed VALUES(?,?)').run(digest, now + 300000).changes
         ) {
           send(chat, {
-            text: 'That connection link expired or was used. Create a new one in the dashboard.',
+            reply_markup: {
+              inline_keyboard: [[{ text: 'Connect Telegram', url: origin + '/telegram.html' }]],
+            },
+            text: 'That link expired or was used. Sign in, select Connect Telegram and use the new Open Telegram link.',
           });
           return;
         }
@@ -132,14 +136,23 @@ export function openStore(path, { key, origin }) {
     }
   }
   async function flush(deliver, now = Date.now()) {
-    const row = db.prepare('SELECT * FROM outbox WHERE due<=? ORDER BY id LIMIT 1').get(now);
+    // A retry must not let a result overtake its confirmation in the same chat.
+    const row = db
+      .prepare(
+        `SELECT * FROM outbox AS o WHERE due<=?
+      AND NOT EXISTS (SELECT 1 FROM outbox AS prior WHERE prior.chat=o.chat AND prior.id<o.id)
+      ORDER BY id LIMIT 1`,
+      )
+      .get(now);
     if (!row) return false;
     try {
       await deliver(row.chat, JSON.parse(row.payload));
       db.prepare('DELETE FROM outbox WHERE id=?').run(row.id);
     } catch {
-      if (row.attempts >= 6) db.prepare('DELETE FROM outbox WHERE id=?').run(row.id);
-      else
+      if (row.attempts >= 6) {
+        console.warn('Telegram exhausted delivery retries.');
+        db.prepare('DELETE FROM outbox WHERE id=?').run(row.id);
+      } else
         db.prepare('UPDATE outbox SET attempts=attempts+1,due=? WHERE id=?').run(
           now + 2000 * 2 ** row.attempts,
           row.id,

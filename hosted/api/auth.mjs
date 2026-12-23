@@ -135,7 +135,7 @@ export default async function handler(req, res) {
       // GitHub Apps do not use OAuth scopes. Repository APIs must independently enforce public visibility.
       url.search = new URLSearchParams({ client_id: cfg.id, redirect_uri: cfg.callback, state,
         code_challenge: b64url(createHash('sha256').update(verifier).digest()), code_challenge_method: 'S256' });
-      res.setHeader('Set-Cookie', seal(cfg, CSRF, { state, verifier }, STATE_TTL));
+      res.setHeader('Set-Cookie', seal(cfg, CSRF, { state, verifier, telegram: single('from') === 'telegram' }, STATE_TTL));
       return redirect(res, url.href);
     }
     const pending = open(req, cfg, CSRF);
@@ -158,7 +158,7 @@ export default async function handler(req, res) {
     });
     if (typeof user?.login !== 'string' || !/^[A-Za-z0-9-]+$/.test(user.login)) return error(res, 502);
     res.setHeader('Set-Cookie', [clearCsrf, seal(cfg, SESSION, { login: user.login, token }, Math.min(lifetime, SESSION_TTL))]);
-    return redirect(res, '/');
+    return redirect(res, pending.telegram ? '/telegram.html#pair' : '/');
   } catch {
     return error(res, 502);
   }

@@ -138,3 +138,13 @@ main {
   .phone header { padding-inline: 12px; gap: 8px; }
   #reset { font-size: 13px; }
 }
+#connection button {
+  display: block;
+  margin-top: 10px;
+  padding: 8px 12px;
+  border: 1px solid currentColor;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--telegram);
+  cursor: pointer;
+}

@@ -5,7 +5,7 @@ Use a private chat to request a read-only check of public GitHub code. You can t
 ## Connect
 
 1. Sign in with GitHub on the [dashboard](https://row-103.vercel.app/). Open **Telegram** and check the repository and file.
-2. Choose **Connect Telegram**, then **Open Telegram** and **Start** within five minutes. Keep the link private. It binds the first private chat that redeems it to your GitHub login and optional preset. Pairing again resets previous chat settings.
+2. Choose **Connect Telegram**, then **Open Telegram** and **Start** within five minutes. Wait for **Connected as**. If Telegram opens without pairing, choose **Copy private start command** on that page and paste it only in your private bot chat. Keep both the link and command private. It binds the first private chat that redeems it to your GitHub login and optional preset. Pairing again resets previous chat settings.
 3. For a custom target, send `/scan owner/repo src/query.sql` in chat. Only the LeverageAI and Row 103 presets travel in the link.
 4. Check the proposed target before confirming. One investigation can run per chat. Use **Pause**, **Resume** or **Cancel** to manage it. A running file may finish on the server after cancellation.
 
@@ -47,6 +47,6 @@ The check verifies identity and refuses an existing webhook. Starting the servic
 
 ## Recovery and review
 
-The ignored SQLite file at `.row103/telegram.sqlite` holds chat IDs, login, target, schedule, current job, brief results, used-link hashes and delivery queue. Protect this file. Restart resumes at file boundaries and may repeat an interrupted file. Failed messages retry with backoff. Use /report if a delivery is missed. Disconnect clears the saved conversation and schedule. It cannot remove messages already delivered to Telegram.
+The ignored SQLite file at `.row103/telegram.sqlite` holds chat IDs, login, target, schedule, current job, brief results, used-link hashes and delivery queue. Protect this file. Restart resumes at file boundaries and may repeat an interrupted file. A failed delivery retries with backoff before later messages in the same chat. Other chats can still receive replies. The worker logs only the time and type of successful Telegram receipts. An API receipt confirms acceptance by Telegram, not that a person read the message. Use /report if a delivery is missed. Disconnect clears the saved conversation and schedule. It cannot remove messages already delivered to Telegram.
 
 The hosted endpoint validates signed requests. The bot receives no GitHub OAuth credentials, cannot open a PR and never executes repository code. Telegram gets a summary rather than file contents. For an eligible draft, sign in and rerun the scan in the dashboard. Check the revision, proposed diff and tests before approving. Check SonarQube on the draft commit separately. A successful synthetic challenge alone says nothing about that commit’s quality gate.

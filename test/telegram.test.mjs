@@ -148,3 +148,17 @@ test('a confirmed migration wakes an idle worker immediately and preserves the s
   f.store.tick(now + 2);
   assert.match((await f.drain()).text, /15 → 0 across 48/);
 });
+
+test('a delivery retry preserves order within one chat while another chat stays responsive', async t => {
+  const f = fixture(t);
+  f.input(start);
+  f.input('/settings');
+  f.input('/start', 12);
+  await f.store.flush(async () => { throw Error('offline'); }, now);
+  await f.drain(now + 1);
+  assert.deepEqual(f.messages.map(m => m.chat), [12]);
+  await f.drain(now + 2100);
+  assert.deepEqual(f.messages.map(m => m.chat), [12,11,11]);
+  assert.match(f.messages[1].text, /Connected as/);
+  assert.match(f.messages[2].text, /Daily scan/);
+});

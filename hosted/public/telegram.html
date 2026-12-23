@@ -17,7 +17,7 @@
       Row 103
     </a>
     <a href="./">Dashboard</a><span>/</span> Telegram
-    <a id="login" href="/api/auth?action=login">Sign in with GitHub</a>
+    <a id="login" href="/api/auth?action=login&amp;from=telegram">Sign in with GitHub</a>
   </header>
   <main>
     <section class="guide" aria-labelledby="heading">
@@ -55,7 +55,7 @@
       </form>
     </section>
 
-    <section class="setup" aria-labelledby="setup-title">
+    <section id="pair" class="setup" aria-labelledby="setup-title">
       <h2 id="setup-title">Connect your Telegram account</h2>
       <p class="small">For custom targets, repeat your repository and file path in chat. Only the dashboard can create a draft PR after your review.</p>
       <form id="connect-form">

@@ -66,9 +66,20 @@ async function poll(store) {
 }
 async function deliver(store) {
   while (!stopping) {
-    const sent = await store.flush((chat_id, body) =>
-      api('sendMessage', { chat_id, ...body, link_preview_options: { is_disabled: true } }),
-    );
+    const sent = await store.flush(async (chat_id, body) => {
+      const receipt = await api('sendMessage', {
+        chat_id,
+        ...body,
+        link_preview_options: { is_disabled: true },
+      });
+      if (receipt?.chat?.id !== chat_id || !Number.isSafeInteger(receipt.message_id)) {
+        throw new Error('Unexpected Telegram receipt');
+      }
+      const isReport = body.reply_markup?.inline_keyboard?.some((row) =>
+        row.some((b) => b.url?.endsWith('#scan')),
+      );
+      console.log(new Date().toISOString(), 'Telegram accepted', isReport ? 'report' : 'reply');
+    });
     await wait(sent ? 1050 : 500);
   }
 }

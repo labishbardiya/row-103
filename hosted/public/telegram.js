@@ -213,7 +213,21 @@ form.onsubmit = async event => {
     link.href = url.href;
     link.rel = 'noreferrer noopener';
     link.textContent = 'Open Telegram';
-    status.replaceChildren(link, ' and tap Start within five minutes. Keep this link private.');
+    const fallback = document.createElement('button');
+    fallback.type = 'button';
+    fallback.textContent = 'Copy private start command';
+    fallback.onclick = async () => {
+      try {
+        await navigator.clipboard.writeText('/start ' + url.searchParams.get('start'));
+        fallback.textContent = 'Copied. Paste only in @' + url.pathname.slice(1);
+      } catch {
+        fallback.textContent = 'Clipboard unavailable. Use Open Telegram above.';
+      }
+    };
+    status.replaceChildren(link, ' and tap Start within five minutes. Wait for “Connected as”. If Telegram only shows a welcome message, paste this command in your private bot chat.', fallback);
+    setTimeout(() => {
+      if (status.contains(link)) status.textContent = 'Link expired. Choose Connect Telegram for another.';
+    }, 300000);
   } catch {
     status.textContent = 'Telegram is unavailable. Try again in a moment.';
   } finally {
