@@ -23,7 +23,7 @@
       <p><strong>Preflight:</strong> Node.js 24; macOS <code>sandbox-exec</code> or Linux <code>bwrap</code>; authenticated <code>gh</code> with Contents and Pull requests write access; and Sonar Tirion CLI on <code>PATH</code> configured with <code>openai-codex</code>. Local Ollama <code>qwen2.5vl:3b</code> is optional.</p>
       <p>Only personally owned, non-fork repos with push access are supported. SonarQube Cloud PR analysis is required for a pass. See the <a href="https://github.com/labishbardiya/row-103/blob/review/night-20261223-0005/README.md#run-against-your-github-repository">README setup guide</a>.</p>
       <p><a href="https://github.com/labishbardiya/row-103/archive/refs/heads/review/night-20261223-0005.zip">Download the GitHub ZIP</a>, extract it, and run these commands from the extracted folder:</p>
-      <pre tabindex="0"><code>npm ci --ignore-scripts
+      <pre><code>npm ci --ignore-scripts
 npm run dashboard</code></pre>
       <p>Open <a href="http://127.0.0.1:4103/">the local dashboard at 127.0.0.1:4103</a>. GitHub Pages serves only the static report; authenticate locally with <code>gh auth login</code>, not on Pages.</p>
     </details>
@@ -45,14 +45,14 @@ npm run dashboard</code></pre>
       <section class="live-stage" aria-labelledby="live-events-title">
         <h3 id="live-events-title">Live event timeline</h3>
         <p id="live-empty" class="live-note">Events appear here as the run progresses.</p>
-        <ol id="live-events" class="live-events" role="log" aria-labelledby="live-events-title" tabindex="0" hidden></ol>
+        <ol id="live-events" class="live-events" role="log" aria-labelledby="live-events-title" hidden></ol>
       </section>
       <section id="live-review" class="live-stage" aria-labelledby="live-review-title" hidden>
         <h3 id="live-review-title">Review proposed changes</h3>
         <p id="live-review-target" class="live-note"></p>
         <p id="live-review-mismatch" class="live-error" role="status" hidden>Publishing is disabled while the inputs differ from this draft target.</p>
         <p class="live-note">Compare removed (−) and added (+) lines. Expand any unchanged section to see the full comparison.</p>
-        <div id="live-diff" class="live-diff" role="region" tabindex="0" aria-label="Original versus proposed line diff"></div>
+        <div id="live-diff" class="live-diff" role="region" aria-label="Original versus proposed line diff"></div>
         <button id="live-publish" class="live-primary" type="button" disabled>Create or reuse draft PR</button>
       </section>
       <section id="live-result" class="live-stage" aria-labelledby="live-result-title" hidden>
