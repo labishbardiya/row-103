@@ -1,5 +1,7 @@
 # Row 103
 
+[**Try to break Row 103**](https://row-103.vercel.app/#break) · No account or API keys needed. Reverse the ID order, interrupt a browser worker or remove the archived SonarQube check. Open **Run evidence** to trace the overnight decisions and upstream contributions.
+
 [**Watch the 2:59 Night Shift demo**](https://youtu.be/-m45XVIwc3c) · [Tirion build log](runs/dashboard-tirion-edits.jsonl) · [Crash recovery](https://youtu.be/-m45XVIwc3c?t=121) · [SonarQube on main](https://sonarcloud.io/summary/overall?id=labishbardiya_row-103&branch=main)
 
 **Overnight result** — In [6 hours and 10 minutes](runs/night-20261223-0005/night-shift.log), the original exporter failed 1,356 of 3,700 synthetic SQLite cases. The monitored repair passed all 3,700. The [morning report](runs/night-20261223-0005/morning-report.md) separates that result from the fresh repair and lists what still needed review.
@@ -14,6 +16,24 @@ An export can finish successfully and leave records behind. In our SQLite exampl
 | After the last timestamp and ID | 101, 102 | **103**, 104 |
 
 Row 103 looks for these mistakes, tests proposed repairs on synthetic records and lets you review the change before opening a draft pull request. The original already sorts by timestamp and ID. The repair uses both values to resume in the correct direction.
+
+The playground models up to 50,000 synthetic rows in your tab. Its default descending case loses 30,000 rows with the partial fix. Switch to ascending and that same fix appears to work. [Regression tests](test/lab.test.mjs) compare the model with SQLite. The browser drill holds a checkpoint in memory and terminates a Web Worker. For process recovery with Omega, run `npm run demo:recovery`.
+
+## What actually ran for six hours?
+
+[Inspect the decisions](https://row-103.vercel.app/#decisions) · [Read the worker trace](runs/night-20261223-0005/night-shift.log#L1-L44)
+
+The agent workflow ran once. The investigator identified the missing ID comparison. Tirion produced one repair (39,196 input tokens, 377 output). The reviewer prioritized descending timestamps with ascending IDs. The verifier held the fresh repair for [separate SonarQube verification](runs/night-20261223-0005/post-run-verification.json).
+
+NightWatch checked PR #1 every ten minutes. Each cycle verified the pinned artifact and gate, then tested a different seed. All 37 cycles saw the same PR Sonar check ID, so failure triage stayed idle. The final 100 cases alone exposed 42 baseline failures. You can rerun the SQLite tests immediately. The schedule let the monitor detect changes to the gate or artifact over time.
+
+`npm run reproduce` also checks the timing. The worker window (22.051 seconds) overlaps the first cycle. All cycle windows together cover 514.712 seconds. Their union with the worker covers 522.559 seconds of the 22,200.012 elapsed seconds. The remaining time falls outside recorded windows. These intervals include I/O and do not measure model inference time.
+
+### Change the failure and watch the reviewer adapt
+
+In a [separate local experiment](runs/reviewer-drill.jsonl), two deliberately incomplete exporters each failed 10 of 92 cases. The Omega reviewer received aggregate counts split by direction. It tried descending IDs first for one exporter and ascending IDs first for the other. Both first checks found 329 missing rows out of 429. A healthy control needed no model call. The model only sets priority. Every check still runs, even if the model is unavailable.
+
+With Node 24, dependencies installed and Ollama serving `qwen2.5vl:3b`, run `node decision-drill.mjs`. Model choices may vary. The [local scanner](live-core.mjs) uses the same prioritization for 16 independent cases before the 92-case replay.
 
 ## Verify Row 103 in 90 seconds
 

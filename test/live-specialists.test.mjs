@@ -55,3 +55,17 @@ test('invalid roles and unsafe totals never make a request', async t => {
   assert.ok(events.every(event => event.includes('unavailable')));
   assert.equal(fetch.mock.callCount(), 0);
 });
+
+test('only allowlisted counts reach the reviewer and only valid choices reach the scheduler', async t => {
+  const fetch = fakeOllama(t, 'asc/desc');
+  const choices = [];
+  const mixed = { 'asc/desc': 2, 'desc/asc': 0, other: 'private' };
+  await consult('review', { ...metrics, mixed }, () => {}, value => choices.push(value));
+  assert.deepEqual(choices, ['asc/desc']);
+  const body = fetch.mock.calls[0].arguments[1].body;
+  assert.match(body, /asc\/desc\\":2/);
+  assert.doesNotMatch(body, /private/);
+  await consult('review', { ...metrics, mixed: { ...mixed, 'asc/desc': -1 } }, () => {}, value => choices.push(value));
+  assert.equal(fetch.mock.callCount(), 1);
+  assert.equal(choices.length, 1);
+});

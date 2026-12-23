@@ -85,6 +85,11 @@ function judge({ records, options }, trace) {
   throw new Error('incomplete-challenge-transcript');
 }
 
+export function prioritize(cases, priority) {
+  const rank = item => Number(item.options.timeDirection + '/' + item.options.idDirection === priority);
+  return cases.toSorted((a, b) => rank(b) - rank(a));
+}
+
 export async function challenge(observe, priority, historical = null) {
   let executions = 0;
   const evaluate = async cases => {
@@ -94,7 +99,7 @@ export async function challenge(observe, priority, historical = null) {
     if (!Array.isArray(traces) || traces.length !== cases.length) throw new Error('invalid-challenge-transcript');
     return cases.map((item, i) => judge(item, traces[i]));
   };
-  const cases = challengeCases();
+  const cases = prioritize(challengeCases(), priority);
   if (historical) cases.push(historical);
   const results = await evaluate(cases);
   const failed = results.flatMap((result, i) => result ? [i] : []);

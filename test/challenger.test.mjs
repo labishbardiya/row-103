@@ -42,7 +42,13 @@ test('generated SQLite cases cover dense ties, negative times, large IDs and eve
   assert.equal(new Set(cases.map(c => `${c.options.timeDirection}/${c.options.idDirection}`)).size, 4);
   assert.ok(cases.some(c => c.options.pageSize === 1));
   assert.ok(cases.every(c => c.records.every(r => r.timestamp < 0 && Number.isSafeInteger(r.id))));
-  const result = await challenge(observer(candidate(t)), 'asc/desc');
+  const observe = observer(candidate(t));
+  const result = await challenge(batch => {
+    assert.equal(batch[0].options.timeDirection, 'asc');
+    assert.equal(batch[0].options.idDirection, 'desc');
+    assert.equal(batch.length, CHALLENGE_COUNT);
+    return observe(batch);
+  }, 'asc/desc');
   assert.equal(result.ok, true);
   assert.equal(result.executions, CHALLENGE_COUNT);
   assert.equal(result.counterexample, null);

@@ -6,8 +6,9 @@ import { tmpdir } from 'node:os';
 import { isAbsolute, join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { checkEvidence } from './gate.mjs';
-import { parseRepair, probeCandidate } from './shift-local.mjs';
-import { consult } from './live-specialists.mjs';
+import { challenge } from './challenger.mjs';
+import { observeCandidate, parseRepair, probeCandidate } from './shift-local.mjs';
+import { consult, mixedFailures } from './live-specialists.mjs';
 
 const ROOT = fileURLToPath(new URL('.', import.meta.url));
 const MAX = 64 * 1024;
@@ -260,8 +261,12 @@ export async function run(target, emit) {
               const verification = await mkdtemp(join(dir, 'verify-'));
               const snapshot = join(verification, 'exporter.mjs');
               await writeFile(snapshot, verifiedBytes, { flag: 'wx', mode: 0o400 });
-              const priority = await consult('review', metrics, emit);
-              if (priority) emit(`Review priority: ${priority}`);
+              let priority;
+              await consult('review', { ...metrics, mixed: mixedFailures(baseline.probe.failures) }, emit,
+                choice => { priority = choice; });
+              const heldOut = await challenge(cases => observeCandidate(ROOT, snapshot, cases), priority);
+              requireThat(heldOut.ok, 'The independent cursor challenge rejected the repair.');
+              emit(`Passed ${heldOut.cases} independent cases. First direction: ${priority ?? 'asc/asc'}.`);
               emit('Independently replaying the full matrix on the repaired exporter.');
               requireThat(clean(await probeCandidate(ROOT, snapshot)), 'The repair did not pass independent replay.');
               requireThat(await readCandidate(snapshot) === candidate, 'The verified exporter changed.');

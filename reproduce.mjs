@@ -37,6 +37,29 @@ function gatePassed(gate, prHead, mainHead) {
       });
 }
 
+function workload(rows) {
+  const events = name => rows.filter(row => row.event === name);
+  const responses = events('model_response');
+  const starts = events('cycle.start');
+  const ends = events('cycle.result');
+  const workerEnd = events('worker.result')[0].elapsedMs;
+  const workerMs = workerEnd - events('worker.start')[0].elapsedMs;
+  // The first cycle ran concurrently with the worker. Count its overlap only once.
+  const cyclesMs = ends.reduce((sum, row, i) => sum + row.elapsedMs - starts[i].elapsedMs, 0);
+  const unionMs = workerMs + ends.slice(1).reduce((sum, row, i) => sum + row.elapsedMs - starts[i + 1].elapsedMs, 0);
+  requireMatch(starts[0].elapsedMs >= events('worker.start')[0].elapsedMs &&
+    ends[0].elapsedMs <= workerEnd && workerEnd < starts[1].elapsedMs &&
+    starts.slice(1).every((row, i) => row.elapsedMs >= ends[i].elapsedMs), 'Unexpected interval overlap');
+  const repair = events('repair_completed');
+  const scans = new Set(events('gate.result').map(row => row.checks.prSonar.checkId));
+  requireMatch(responses.length === 2 && responses.every(row => row.accepted) &&
+    responses[1].response === events('verify_started')[0].priority &&
+    repair.length === 1 && scans.size === 1, 'Decision trail mismatch');
+  console.log(`Investigator: ${responses[0].response} Reviewer priority: ${responses[1].response}. Tirion usage: ${JSON.stringify(repair[0].repair.usage)}.`);
+  console.log(`Worker window ${workerMs} ms, cycle windows ${cyclesMs} ms, combined without overlap ${unionMs} ms. Outside recorded windows ${rows.at(-1).elapsedMs - unionMs} ms.`);
+  console.log(`PR Sonar check IDs across ${ends.length} gate reads: ${[...scans].join(', ')}. Failed-gate triage calls: 0.`);
+}
+
 async function reproduce() {
   requireMatch(process.versions.node.split('.')[0] === '24', 'Node.js 24 is required');
   readPinned('fixtures/original.mjs', originalHash);
@@ -108,6 +131,7 @@ async function reproduce() {
     ...totals, gateFailures: 0, blockedCycles: 0, gaps: 0, missedSlots: 0,
   }), 'Historical run totals mismatch');
 
+  workload(rows);
   const formatPages = result => result.pages.filter(page => page.length).map(page => page.join(' ')).join(' | ');
   console.log(`Verified ${runId}: four SHA-256 pins matched (original, repair, log, receipt).`);
   console.log(`Historical run: ${start.at} to ${end.at}; ${(wallMs / 3600000).toFixed(2)}h wall time, ${end.elapsedMs} ms recorded elapsed.`);
