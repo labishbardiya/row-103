@@ -31,7 +31,7 @@ export async function consult(role, metrics, emit) {
     const totals = {};
     for (const key of ['cases', 'failures', 'missing', 'controls']) {
       const value = metrics?.[key];
-      const rounded = typeof value === 'number' ? Math.round(value) : NaN;
+      const rounded = typeof value === 'number' ? Math.round(value) : Number.NaN;
       if (!Number.isSafeInteger(rounded) || value < 0) throw new TypeError('invalid replay total');
       totals[key] = rounded;
     }

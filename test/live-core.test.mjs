@@ -1,6 +1,5 @@
 import assert from 'node:assert/strict';
 import childProcess from 'node:child_process';
-import { createHash } from 'node:crypto';
 import { mkdtemp, readFile, realpath, rm, writeFile } from 'node:fs/promises';
 import { syncBuiltinESMExports } from 'node:module';
 import { tmpdir } from 'node:os';
@@ -22,7 +21,10 @@ const owner = { login: 'test-owner', id: 9, type: 'User' };
 const repository = { full_name: repo, owner, fork: false, permissions: { push: true }, default_branch: 'main' };
 const ref = (branch, sha) => ({ ref: `refs/heads/${branch}`, object: { type: 'commit', sha } });
 const blob = source => ({ type: 'file', path, size: Buffer.byteLength(source), encoding: 'base64',
-  sha: createHash('sha1').update(`blob ${Buffer.byteLength(source)}\0`).update(source).digest('hex'),
+  sha: childProcess.execFileSync('git', ['hash-object', '--stdin'], {
+    input: source, encoding: 'utf8', shell: false, cwd: '/', env: { PATH: process.env.PATH },
+    timeout: 5_000, maxBuffer: 4 * 1024,
+  }).trim(),
   content: Buffer.from(source).toString('base64') });
 const before = blob(original);
 const after = blob(proposed);
@@ -80,6 +82,13 @@ function github(t) {
 
   const mock = t.mock.method(childProcess, 'execFile', (program, args, options, callback) => {
     if (program === process.execPath && args[0] === '--experimental-vm-modules') {
+      return execFile(program, args, options, callback);
+    }
+    if (program === 'git') {
+      assert.deepEqual(args, ['hash-object', '--stdin']);
+      assert.equal(options.shell, false);
+      assert.equal(options.cwd, '/');
+      assert.deepEqual(options.env, { PATH: process.env.PATH });
       return execFile(program, args, options, callback);
     }
     assert.equal(program, 'gh'); // Never fall through to a real gh or any other command.

@@ -29,3 +29,8 @@
 {"timestamp":"2026-12-23T06:58:59.655+00:00","builder":"Sonar Tirion","mode":"build","tool":"apply_patch","path":"dashboard/live.css","after_sha256":"3165f71eb6e599e9ad04a05624e427ceedf59bef96c6e02b69a667fc74ec8aba"}
 {"timestamp":"2026-12-23T06:59:27.244+00:00","builder":"Sonar Tirion","mode":"build","tool":"apply_patch","path":"dashboard/index.html","after_sha256":"e73803e3d86a845d5036b0754da0c51dfd53a4fcf9bf70b5f9984f94ca3a780c"}
 {"timestamp":"2026-12-23T06:59:27.244+00:00","builder":"Sonar Tirion","mode":"build","tool":"apply_patch","path":"dashboard/live.css","after_sha256":"b409ff0c54371d65e9f597719162beb8e63e24a6103f6239bc0abda65e66bb78"}
+{"timestamp":"2026-12-23T07:01:06.913+00:00","builder":"Sonar Tirion","mode":"build","tool":"apply_patch","path":"live-core.mjs","after_sha256":"b2f824ea31cd70365ddec641764b6fbb9920e975517ee596d7b0fd4ca617e54f"}
+{"timestamp":"2026-12-23T07:01:06.913+00:00","builder":"Sonar Tirion","mode":"build","tool":"apply_patch","path":"test/live-core.test.mjs","after_sha256":"730c0a420543b5ea455da4f89485dcdc352dc9ea73266aaab45791310e9eddea"}
+{"timestamp":"2026-12-23T07:01:06.913+00:00","builder":"Sonar Tirion","mode":"build","tool":"apply_patch","path":"live-specialists.mjs","after_sha256":"447df646ba0eb6136f9b347f7751dd18c602a240bdcb82a8ec3879b16e688456"}
+{"timestamp":"2026-12-23T07:01:06.913+00:00","builder":"Sonar Tirion","mode":"build","tool":"apply_patch","path":"dashboard/index.html","after_sha256":"2ef783587d1352f6b459f889d8757387ae8c2a33a581c5d6523dccddba1bf319"}
+{"timestamp":"2026-12-23T07:01:06.913+00:00","builder":"Sonar Tirion","mode":"build","tool":"apply_patch","path":"README.md","after_sha256":"8ec36e40eb7978d9c9273b2817d8d7d46f13fb5c994840775e158687b68e287c"}

@@ -1,5 +1,5 @@
 import { execFile } from 'node:child_process';
-import { createHash, randomUUID } from 'node:crypto';
+import { randomUUID } from 'node:crypto';
 import { mkdir, open, mkdtemp, realpath, rm, writeFile } from 'node:fs/promises';
 import { constants } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -106,13 +106,16 @@ async function file(request, path, ref) {
     blob.encoding === 'base64' && typeof blob.content === 'string', 'Could not read the pinned file.');
   const encoded = blob.content.replace(/[\r\n]/g, '');
   const bytes = Buffer.from(encoded, 'base64');
-  requireThat(bytes.length === entry.size && bytes.toString('base64') === encoded && blobSha(bytes) === entry.sha,
+  requireThat(bytes.length === entry.size && bytes.toString('base64') === encoded && await blobSha(bytes) === entry.sha,
     'Invalid GitHub file content.');
   return { source: decode(bytes), sha: entry.sha, mode: entry.mode };
 }
 
-function blobSha(bytes) {
-  return createHash('sha1').update(`blob ${bytes.length}\0`).update(bytes).digest('hex');
+async function blobSha(bytes) {
+  const id = (await processFile('git', ['hash-object', '--stdin'],
+    { cwd: '/', env: { PATH: process.env.PATH }, timeout: 5_000, maxBuffer: 4 * 1024 }, bytes)).trim();
+  requireThat(sha(id), 'Git returned an invalid blob ID.');
+  return id;
 }
 
 function decode(bytes) {
@@ -336,7 +339,7 @@ export async function publish(target, source, emit) {
     const { request, login, ensureBase } = await currentTarget(target);
     const original = await file(request, target.path, target.base);
     requireThat(original.source === target.original, 'The pinned original does not match the reviewed exporter.');
-    const proposed = { source, sha: blobSha(bytes) };
+    const proposed = { source, sha: await blobSha(bytes) };
     emit('Looking for an existing identical draft.');
     const drafts = await pages(request, `pulls?state=open&base=${encodeURIComponent(target.branch)}&per_page=100`);
     for (const draft of drafts) {
