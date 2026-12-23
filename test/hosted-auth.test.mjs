@@ -25,8 +25,8 @@ async function call(query, headers = {}, method = 'GET') {
 const pair = line => line.split(';')[0];
 const tamper = value => value.replace(/=(.)/, (_, first) => `=${first === 'A' ? 'B' : 'A'}`);
 
-async function login() {
-  const result = await call('action=login');
+async function login(extra = '') {
+  const result = await call('action=login' + extra);
   assert.equal(result.status, 302);
   const url = new URL(result.headers.Location);
   assert.equal(`${url.origin}${url.pathname}`, 'https://github.com/login/oauth/authorize');
@@ -133,4 +133,41 @@ test('only same-origin POST can clear cookies; invalid configuration fails close
   assert.deepEqual(JSON.parse((await call('action=me')).body), { login: null, configured: false, installUrl: null });
   assert.equal((await call('action=login')).status, 503);
   assert.equal(fetch.mock.callCount(), 0);
+});
+
+test('private Telegram link requires a real session and same origin, never includes the user token',async t=>{
+  const {default: handler} = await import('../hosted/api/telegram.mjs');
+  const {readLink,targets}=await import('../hosted/lib/telegram-link.mjs');
+  setup(t,async url=>Response.json(url.includes('access_token') ? {access_token:token,expires_in:600}:{login:'octocat'}));
+  const original=[process.env.TELEGRAM_BOT_USERNAME,process.env.TELEGRAM_LINK_SECRET];
+  process.env.TELEGRAM_BOT_USERNAME='row103bot';
+  process.env.TELEGRAM_LINK_SECRET='x'.repeat(40);
+  t.after(()=>['TELEGRAM_BOT_USERNAME','TELEGRAM_LINK_SECRET'].forEach((k,i)=>{
+    if(original[i]===undefined)delete process.env[k];else process.env[k]=original[i];
+  }));
+  const started=await login();
+  const done=await callback(started.params.get('state'),started.cookie);
+  const cookie=pair(done.headers['Set-Cookie'][1]);
+  async function request(headers) {
+    const res={setHeader(){},end(body){this.json=JSON.parse(body);}};
+    await handler({method:'POST',headers:{'content-type':'application/json',...headers},body:{action:'link',...targets[0]}},res);
+    return res;
+  }
+  assert.equal((await request({origin})).statusCode,401);
+  assert.equal((await request({cookie,origin:'https://elsewhere.example'})).statusCode,403);
+  const result=await request({cookie,origin});
+  assert.equal(result.statusCode,200);
+  assert.ok(!result.json.url.includes(token));
+  const url=new URL(result.json.url);
+  assert.equal(url.origin+url.pathname,'https://t.me/row103bot');
+  assert.equal(readLink(url.searchParams.get('start'),process.env.TELEGRAM_LINK_SECRET).login,'octocat');
+});
+
+test('only a Telegram login returns to the pairing form after OAuth', async t => {
+  setup(t, async url => Response.json(url.endsWith('/user') ? {login:'octocat'} : {access_token:token}));
+  for (const [extra,expected] of [['&from=telegram','/telegram.html#pair'], ['&from=https://example.org','/']]) {
+    const started = await login(extra);
+    const done = await callback(started.params.get('state'), started.cookie);
+    assert.equal(done.headers.Location, expected);
+  }
 });

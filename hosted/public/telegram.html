@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <title>Telegram | Row 103</title>
+  <link rel="stylesheet" href="./style.css">
+  <link rel="stylesheet" href="./workspace.css">
+  <link rel="stylesheet" href="./telegram.css">
+  <script type="module" src="./telegram.js"></script>
+</head>
+<body>
+  <header class="top">
+    <a href="./" class="wordmark">
+      <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 2 7l10 5 10-5zM2 12l10 5 10-5M2 17l10 5 10-5"/></svg>
+      Row 103
+    </a>
+    <a href="./">Dashboard</a><span>/</span> Telegram
+    <a id="login" href="/api/auth?action=login&amp;from=telegram">Sign in with GitHub</a>
+  </header>
+  <main>
+    <section class="guide" aria-labelledby="heading">
+      <h1 id="heading">Talk to Row 103</h1>
+      <p>Ask about a risky change in plain English. Row 103 narrows it down to a repository, a file and a test.</p>
+      <h2>Try a conversation</h2>
+      <div class="stories" role="group" aria-label="Preview conversations">
+        <button data-story="launch" aria-pressed="true">
+          <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 15a4 4 0 0 1 4 4L3 21ZM9 13c1-6 6-10 12-10 0 6-4 11-10 12ZM8 11H3l4-4 4 1M13 16v5l4-4-1-4"/><circle cx="16" cy="8" r="1.5"/></svg>
+          Launch tomorrow
+        </button>
+        <button data-story="migration" aria-pressed="false">
+          <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16l-4-4m4 14H4l4 4"/></svg>
+          Switch to cursor pagination
+        </button>
+        <button data-story="morning" aria-pressed="false">
+          <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17h18M7 17a5 5 0 0 1 10 0M12 9V3m-3 3 3-3 3 3M3 10l2 2m14 0 2-2M5 21h14"/></svg>
+          Morning review
+        </button>
+      </div>
+      <p class="small">Examples stay in this browser. Choose “Run live scan” in the migration chat to check LeverageAI through Row 103. No Telegram message is sent.</p>
+    </section>
+
+    <section class="phone" aria-label="Interactive Telegram preview">
+      <header>
+        <span class="avatar" aria-hidden="true">103</span>
+        <div><strong>Row 103</strong><small>Telegram preview</small></div>
+        <button id="reset">Restart</button>
+      </header>
+      <div id="conversation" role="log" aria-label="Example messages"></div>
+      <form id="composer">
+        <label class="sr-only" for="text">Type a preview message</label>
+        <input id="text" placeholder="Message" maxlength="500" autocomplete="off" required>
+        <button aria-label="Send in preview"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10 21 3l-7 18-3-8zM11 13 21 3"/></svg></button>
+      </form>
+    </section>
+
+    <section id="pair" class="setup" aria-labelledby="setup-title">
+      <h2 id="setup-title">Connect your Telegram account</h2>
+      <p class="small">For custom targets, repeat your repository and file path in chat. Only the dashboard can create a draft PR after your review.</p>
+      <form id="connect-form">
+        <label>Public repository<input id="repo" value="labishbardiya/LeverageAI" required maxlength="140" spellcheck="false" autocapitalize="none"></label>
+        <label>File path<input id="path" value="src/lib/db/postgres.ts" required maxlength="240" spellcheck="false" autocapitalize="none"></label>
+        <button class="primary" id="connect">Connect Telegram</button>
+        <p class="small" id="connection" role="status">Sign in with GitHub to create a private link for this file.</p>
+      </form>
+    </section>
+  </main>
+  <noscript>Enable JavaScript for the interactive preview and account connection.</noscript>
+</body>
+</html>

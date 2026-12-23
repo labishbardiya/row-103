@@ -26,19 +26,10 @@ button { transition: background-color 140ms, color 140ms, border-color 140ms, tr
 button:disabled, input:disabled, select:disabled { cursor: not-allowed; opacity: .5; }
 :focus-visible { outline: 3px solid var(--cobalt); outline-offset: 4px; }
 ::selection { background: #f4c9aa; color: var(--ink); }
-code, pre, .kicker, .badge, .trail, .page-trace { font-family: var(--mono); }
+code, pre, .badge, .trail, .page-trace { font-family: var(--mono); }
 code { font-size: .9em; }
-.wrap { width: min(1440px, calc(100% - 80px)); margin-inline: auto; }
 .sr-only, .skip:not(:focus) { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
 .skip:focus { position: fixed; inset: 12px auto auto 12px; z-index: 10; background: var(--ink); color: white; padding: 12px 20px; }
-.mast { min-height: 98px; display: flex; align-items: center; gap: 32px; border-bottom: 1px solid var(--ink); }
-.brand { display: inline-flex; align-items: center; flex-shrink: 0; gap: 11px; color: var(--ink); text-decoration: none; font-size: 24px; font-weight: 800; letter-spacing: -1.1px; line-height: 1.1; }
-.brand-mark { width: 40px; height: 34px; color: var(--orange); flex: none; }
-.brand small { display: block; margin-top: 6px; font: 10px/1.1 var(--mono); color: var(--muted); letter-spacing: .035em; text-transform: uppercase; }
-.mast-nav { display: flex; gap: 24px; margin-left: auto; }
-.mast-nav a { color: var(--ink); text-decoration: none; font-size: 12px; font-weight: 700; padding-block: 12px; }
-.mast-nav a:hover { color: var(--orange); }
-.mast-nav span { font: 10px var(--mono); color: var(--orange); margin-right: 5px; }
 .account { max-width: 270px; display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 4px 12px; font-size: 11px; color: var(--muted); }
 .account a { font-weight: 700; }
 .text-button { border: 0; background: transparent; color: var(--muted); padding: 8px 0; font-size: 12px; text-decoration: underline; text-underline-offset: 4px; }
@@ -46,9 +37,7 @@ code { font-size: .9em; }
 .workspace { display: grid; grid-template-columns: minmax(280px, .8fr) minmax(0, 1.35fr); align-items: start; column-gap: clamp(36px, 5vw, 84px); row-gap: 32px; padding-block: 36px 44px; }
 .workspace > *, .source-grid > *, .report-notes > * { min-width: 0; }
 .scan { grid-column: 1; grid-row: 1; }
-.kicker { font-size: 10px; font-weight: 600; letter-spacing: .09em; text-transform: uppercase; color: var(--orange); }
 h1 { max-width: 13ch; margin-top: 14px; font-size: clamp(32px, 3.25vw, 48px); font-weight: 800; line-height: 1.04; letter-spacing: -.055em; text-wrap: balance; }
-.lede { max-width: 37ch; margin-top: 15px; color: var(--muted); font-size: 15px; line-height: 1.55; }
 .scan h2 { margin-top: 25px; font-size: 16px; letter-spacing: -.025em; }
 h2 { font-size: clamp(24px, 2.2vw, 32px); line-height: 1.15; letter-spacing: -.045em; font-weight: 750; }
 h3 { font-size: 16px; line-height: 1.35; letter-spacing: -.02em; }
@@ -82,7 +71,6 @@ details > :last-child:not(summary) { margin-bottom: 15px; }
 .active-target { display: grid; gap: 5px; margin-top: 18px; padding: 13px 0; border-block: 1px solid var(--line); font-size: 13px; }
 .active-target code { color: var(--muted); }
 .section-head { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; }
-.section-head .kicker { margin-bottom: 9px; }
 .badge { display: inline-flex; align-items: center; gap: 6px; padding: 4px 7px; border: 1px solid var(--line); color: var(--muted); background: var(--paper); font-size: 9px; line-height: 1.5; }
 .local { color: var(--cobalt); border-color: #c4cce6; }
 .local::before { content: ""; width: 5px; height: 5px; background: var(--cobalt); border-radius: 50%; }
@@ -124,7 +112,6 @@ figcaption { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 17px;
 .page-trace li { padding: 7px 0; border-bottom: 1px solid var(--line); }
 .page-trace li::marker { color: var(--cobalt); }
 .evidence { grid-column: 1 / -1; grid-row: 2; border-top: 2px solid var(--orange); padding-top: 24px; }
-.has-scan .scan-intro { display: none; }
 .has-scan .scan h2 { margin-top: 0; }
 .has-scan .evidence { animation: arrive 220ms ease-out; }
 .badge[data-state="running"] { color: var(--cobalt); border-color: var(--cobalt); }
@@ -198,9 +185,6 @@ pre code { font: inherit; }
   .replay-readout { margin-top: 24px; }
 }
 @media (max-width: 1199px) {
-  .wrap { width: calc(100% - 56px); }
-  .mast { gap: 22px; min-height: 88px; }
-  .mast-nav { gap: 14px; }
   .account { max-width: 205px; font-size: 10px; }
   .workspace { column-gap: 35px; grid-template-columns: minmax(270px, .85fr) minmax(0, 1.25fr); padding-top: 28px; }
   .replay-head { align-items: flex-start; }
@@ -210,10 +194,6 @@ pre code { font: inherit; }
   .grid-label { flex-basis: 100%; margin-left: 0; }
 }
 @media (max-width: 959px) {
-  .wrap { width: calc(100% - 40px); }
-  .mast { flex-wrap: wrap; gap: 12px 24px; padding-block: 18px; }
-  .mast-nav { order: 3; width: 100%; justify-content: flex-start; gap: 28px; }
-  .mast-nav a { padding-block: 0; }
   .account { margin-left: auto; max-width: 50%; }
   .workspace { grid-template-columns: minmax(240px, .9fr) minmax(0, 1.1fr); gap: 30px 24px; }
   h1 { font-size: 34px; }
@@ -227,17 +207,10 @@ pre code { font: inherit; }
   .report-stats > div { padding-inline: 16px; }
 }
 @media (max-width: 639px) {
-  .wrap { width: calc(100% - 36px); }
-  .mast { gap: 16px; }
-  .brand { font-size: 22px; }
-  .brand-mark { width: 34px; height: 30px; }
-  .brand small { font-size: 8px; }
   .account { max-width: 45%; font-size: 9px; }
-  .mast-nav { justify-content: space-between; gap: 12px; }
   .workspace { grid-template-columns: minmax(0, 1fr); gap: 32px; padding-block: 26px 32px; }
   .scan { grid-column: 1; grid-row: 1; }
   h1 { max-width: 16ch; font-size: 38px; }
-  .lede { max-width: 43ch; font-size: 14px; }
   .scan h2 { margin-top: 23px; }
   .scan input { font-size: 12px; height: 44px; }
   .chip { min-height: 34px; }
@@ -267,11 +240,7 @@ pre code { font: inherit; }
   .source-meta > div { grid-template-columns: 75px minmax(0, 1fr); }
 }
 @media (max-width: 459px) {
-  .wrap { width: calc(100% - 28px); }
-  .mast { gap: 15px 10px; }
   .account { font-size: 9px; max-width: 43%; }
-  .brand { gap: 7px; font-size: 21px; }
-  .brand small { letter-spacing: 0; }
   h1 { font-size: 35px; }
   .replay-head .local { font-size: 8px; padding-inline: 5px; }
   .replay-head h2 { font-size: 24px; }
