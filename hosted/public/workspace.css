@@ -333,6 +333,57 @@ dialog {
   padding: 24px;
   min-width: 0;
 }
+.review-decision,
+.run-sources {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 20px;
+  font-size: 13px;
+}
+.review-decision {
+  margin: 18px 0;
+  padding: 15px 18px;
+  border-inline-start: 4px solid var(--amber);
+  border-radius: 5px;
+  background: var(--quiet);
+}
+.review-decision > div {
+  flex: 1 1 38ch;
+}
+.review-decision p {
+  max-width: 78ch;
+  margin-top: 4px;
+}
+.review-decision a {
+  font-weight: 650;
+}
+.run-sources {
+  margin-top: 12px;
+  color: var(--muted);
+}
+.run-sources span {
+  margin-right: auto;
+}
+.review-heading {
+  margin-top: 22px;
+  padding-top: 20px;
+  border-top: 1px solid var(--line);
+}
+.review-heading + .report-notes {
+  margin-top: 14px;
+}
+.review-decision h3,
+.review-heading {
+  font-size: 15px;
+}
+.report-notes p,
+.report-notes .evidence-links {
+  font: 400 13px/1.6 var(--sans);
+}
+.report-notes h4 {
+  font: 650 13px/1.6 var(--sans);
+}
 #overview .numbers article {
   padding: 22px clamp(14px, 1.42vw, 24px);
   min-height: 162px;

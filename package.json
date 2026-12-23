@@ -2,13 +2,17 @@
   "name": "night-shift-row-103",
   "private": true,
   "type": "module",
-  "engines": { "node": ">=24" },
+  "engines": {
+    "node": ">=24"
+  },
   "scripts": {
     "telegram": "node --env-file-if-exists=.env.telegram telegram/bot.mjs",
     "test": "node --test",
     "probe": "node replay.mjs",
     "reproduce": "node reproduce.mjs",
-    "dashboard": "node dashboard-server.mjs"
+    "dashboard": "node dashboard-server.mjs",
+    "demo:recovery": "node recovery-demo.mjs",
+    "demo:challenge": "node --test --test-reporter=spec test/repair-challenge.test.mjs"
   },
   "dependencies": {
     "@future-agi/omega-core": "1.9.0"
