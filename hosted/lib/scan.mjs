@@ -118,7 +118,7 @@ function exporterEdit(source) {
   const lines = source.split(/\r?\n/);
   const index = lines.findIndex((line, i) => broken.every((text, j) => lines[i + j]?.trim() === text));
   if (index < 0 || /\b(?:const|let|var)\s+idAfter\b/.test(source) ||
-      !/^\s*const id = DIRECTIONS\.get\(idDirection\);$/m.test(source)) return null;
+      !lines.some(line => line.trim() === 'const id = DIRECTIONS.get(idDirection);')) return null;
   const nearby = lines.slice(index + broken.length, index + broken.length + 13).join('\n');
   if (!/SELECT id, timestamp, tenant FROM events\s+WHERE tenant = \? \$\{continuation\}\s+ORDER BY timestamp \$\{time\}, id \$\{id\}\s+LIMIT \?/.test(nearby) ||
       !nearby.includes('{ timestamp: last.timestamp, id: last.id }')) return null;
@@ -242,8 +242,8 @@ export function scan(source) {
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   try {
-    if (process.argv.length !== 3) throw new Error('Usage: node scan.mjs input.txt');
-    process.stdout.write(`${JSON.stringify(scan(readFileSync(process.argv[2], 'utf8')))}\n`);
+    if (process.argv.length !== 3 || process.argv[2] !== 'input.txt') throw new Error('Usage: node scan.mjs input.txt');
+    process.stdout.write(`${JSON.stringify(scan(readFileSync('input.txt', 'utf8')))}\n`);
   } catch (error) {
     process.stderr.write(`${error.message}\n`);
     process.exitCode = 1;

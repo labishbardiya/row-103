@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { copyFileSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { scan } from '../hosted/lib/scan.mjs';
@@ -96,9 +98,12 @@ test('leaves ambiguous or unrelated text untouched', () => {
   });
 });
 
-test('direct CLI prints only the same JSON result', () => {
+test('direct CLI prints only the same JSON result', t => {
   const module = fileURLToPath(new URL('../hosted/lib/scan.mjs', import.meta.url));
-  const result = spawnSync(process.execPath, [module, fileURLToPath(fixture)], { encoding: 'utf8' });
+  const cwd = mkdtempSync(join(tmpdir(), 'hosted-scan-'));
+  t.after(() => rmSync(cwd, { recursive: true, force: true }));
+  copyFileSync(fixture, join(cwd, 'input.txt'));
+  const result = spawnSync(process.execPath, [module, 'input.txt'], { cwd, encoding: 'utf8' });
   assert.ifError(result.error);
   assert.equal(result.status, 0, result.stderr);
   assert.equal(result.stderr, '');

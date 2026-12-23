@@ -175,6 +175,58 @@ async function consumeScan(response) {
   return result;
 }
 
+function diffRange(label, side, lines, start, end) {
+  const range = document.createElement('div');
+  range.className = `diff-range ${side}`;
+  const heading = document.createElement('h4');
+  const location = end === start ? 'no lines in range'
+    : end === start + 1 ? `line ${end}` : `lines ${start + 1}–${end}`;
+  heading.textContent = `${label} · ${location}`;
+  range.append(heading);
+  for (let index = start; index < end; index++) {
+    const line = lines[index];
+    const row = document.createElement('div');
+    row.className = 'diff-line';
+    const number = document.createElement('span');
+    number.textContent = String(index + 1);
+    const code = document.createElement('code');
+    code.textContent = line.replace(/\r?\n$/, '');
+    row.append(number, code);
+    if (!line.endsWith('\n') || line.endsWith('\r\n')) {
+      const ending = document.createElement('span');
+      ending.className = 'diff-ending';
+      ending.textContent = line.endsWith('\n') ? 'CRLF' : 'No newline at end of file';
+      row.append(ending);
+    }
+    range.append(row);
+  }
+  return range;
+}
+
+function renderDiff(original, proposed) {
+  const diff = $('source-diff');
+  if (original === proposed) {
+    diff.textContent = 'Original and proposed source are identical.';
+    return;
+  }
+
+  // Keep line endings for comparison; a final newline is not an extra blank line.
+  const before = original.match(/[^\n]*\n|[^\n]+/g) ?? [];
+  const after = proposed.match(/[^\n]*\n|[^\n]+/g) ?? [];
+  let start = 0;
+  let beforeEnd = before.length;
+  let afterEnd = after.length;
+  while (start < beforeEnd && start < afterEnd && before[start] === after[start]) start++;
+  while (beforeEnd > start && afterEnd > start && before[beforeEnd - 1] === after[afterEnd - 1]) {
+    beforeEnd--;
+    afterEnd--;
+  }
+  diff.replaceChildren(
+    diffRange('− Original', 'diff-original', before, start, beforeEnd),
+    diffRange('+ Proposed', 'diff-proposed', after, start, afterEnd),
+  );
+}
+
 function renderResult(result) {
   const file = result.path.split('/').map(encodeURIComponent).join('/');
   const repo = `https://github.com/${result.repo.split('/').map(encodeURIComponent).join('/')}`;
@@ -221,7 +273,8 @@ function renderResult(result) {
   if (hasProposal) {
     show('original', result.original);
     show('proposed', result.proposed);
-    show('review-note', 'Compare the exact original and proposed source, including unchanged lines. Verify the tie order and ID against your schema.');
+    renderDiff(result.original, result.proposed);
+    show('review-note', 'Compare the original and proposed line ranges below. They may include unchanged lines. Verify the tie order and ID against your schema.');
     $('review').hidden = false;
   }
   return hasProposal;
@@ -233,7 +286,8 @@ function resetEvidence() {
   snapshot = null;
   $('events').replaceChildren();
   for (const id of ['events', 'scan-error', 'result', 'review', 'draft', 'publish-error']) $(id).hidden = true;
-  for (const id of ['original', 'proposed']) $(id).textContent = '';
+  for (const id of ['source-diff', 'original', 'proposed']) $(id).textContent = '';
+  $('source-diff').scrollTop = 0;
   $('source-details').open = false;
   $('confirmed').checked = false;
 }

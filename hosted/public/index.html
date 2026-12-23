@@ -110,11 +110,13 @@
       <p class="kicker">03 / REVIEW</p>
       <h2 id="review-title">Review the proposed change</h2>
       <p id="review-note" class="intro"></p>
+      <h3 id="source-diff-title">Changed lines</h3>
+      <div id="source-diff" class="source-diff" role="region" aria-labelledby="source-diff-title"></div>
       <details id="source-details">
         <summary>Compare full source</summary>
         <div class="source-grid">
-          <div><h3 id="original-title">Original</h3><pre tabindex="0" aria-labelledby="original-title"><code id="original"></code></pre></div>
-          <div><h3 id="proposed-title">Proposed</h3><pre tabindex="0" aria-labelledby="proposed-title"><code id="proposed"></code></pre></div>
+          <div><h3 id="original-title">Original</h3><pre aria-labelledby="original-title"><code id="original"></code></pre></div>
+          <div><h3 id="proposed-title">Proposed</h3><pre aria-labelledby="proposed-title"><code id="proposed"></code></pre></div>
         </div>
       </details>
       <p id="publish-unavailable" class="hint">Draft publishing is unavailable for this scan. You can still review the source here.</p>
@@ -125,7 +127,7 @@
       </form>
       <p id="publish-error" class="error" role="alert" hidden></p>
       <div id="draft" class="draft" hidden>
-        <div class="section-head"><h3><a id="pr-link"></a></h3><button id="recheck" class="secondary" type="button">Recheck now</button></div>
+        <div class="section-head"><h3><a id="pr-link">Draft pull request</a></h3><button id="recheck" class="secondary" type="button">Recheck now</button></div>
         <p class="hint">Draft commit: <code id="draft-sha"></code></p>
         <p id="check-state" role="status"></p>
         <a id="check-link" hidden>View GitHub check</a>

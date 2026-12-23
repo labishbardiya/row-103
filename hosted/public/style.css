@@ -73,6 +73,16 @@ fieldset { min-inline-size: 0; margin: 0; padding: 0; border: 0; }
 .findings { margin: .4rem 0 0; padding-left: 1.2rem; }
 .findings li + li { margin-top: .35rem; }
 .review { margin-top: 1rem; }
+#source-diff-title { margin: .85rem 0 .4rem; }
+.source-diff { max-height: 16rem; overflow: auto; border-radius: .45rem; background: var(--night); color: var(--white); font: .82rem/1.5 var(--mono); }
+.source-diff:not(:has(.diff-range)) { padding: .45rem .7rem; }
+.diff-range h4 { margin: 0; padding: .3rem .7rem; font: 750 .82rem/1.5 var(--mono); }
+.diff-original h4 { background: #58252c; color: #ffe6e7; }
+.diff-proposed h4 { background: #17463b; color: #dcfff0; }
+.diff-line { display: grid; grid-template-columns: minmax(4ch, auto) minmax(0, 1fr); gap: 0 .75rem; padding: .2rem .7rem; }
+.diff-line > span:first-child { color: #b9c9da; text-align: right; }
+.diff-line code { white-space: pre-wrap; overflow-wrap: anywhere; tab-size: 4; }
+.diff-ending { grid-column: 2; color: #b9c9da; font-size: .74rem; }
 .review details { margin-top: .85rem; border: 1px solid var(--sand); border-radius: .55rem; padding: .55rem .7rem; }
 .review summary { width: fit-content; cursor: pointer; font-weight: 750; }
 .source-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .65rem; padding-top: .8rem; }
