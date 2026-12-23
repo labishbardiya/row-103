@@ -26,6 +26,28 @@ Evidence: [night-shift.log](runs/night-20261223-0005/night-shift.log) · [mornin
 
 **Sponsor tools and AI disclosure:** Codex designed the project, directed Tirion, and verified the results. Tirion authored the code and performs the live repair. Future AGI Omega orchestrates the workflow, checkpoints, and verification tools; local Qwen via Ollama investigates and reviews. SonarQube Cloud provides static analysis for the separate promotion gate.
 
+## Run against your GitHub repository
+
+[GitHub Pages](https://labishbardiya.github.io/row-103/) shows static run history only. For live runs, set up the local runner with Node.js 24:
+
+```sh
+git clone --branch review/night-20261223-0005 --single-branch https://github.com/labishbardiya/row-103.git
+cd row-103
+npm ci --ignore-scripts
+```
+
+Run `gh auth login` (repository Contents and Pull requests write access), then `npm run dashboard` and open [127.0.0.1:4103](http://127.0.0.1:4103). Put the Sonar Tirion CLI on `PATH` with the `openai-codex` profile (`gpt-6.2-sol` default). Replay needs macOS `sandbox-exec` or Linux `bwrap`. Local Ollama `qwen2.5vl:3b` is optional for separate investigation/review, not required by the dashboard. Install the SonarQube Cloud GitHub app and enable PR analysis for the repository: PASS requires a successful check on the exact draft head.
+
+Use only a personally owned, non-fork repository and a trusted standalone UTF-8 `.mjs` file (≤64 KB); this is not for arbitrary apps. The only allowed static import is `node:sqlite`. The named synchronous export `createExporter(records)` takes `{id, timestamp, tenant}` records (unique integer `id`, integer `timestamp`, string `tenant`) and returns `{page, close}`. `page({tenant, timeDirection = 'asc', idDirection = 'asc', pageSize, cursor = null})` filters by tenant and sorts by timestamp then ID, each independently `asc` or `desc`. Use a positive safe integer `pageSize` and resume strictly after both keys. It returns `{rows, nextCursor}`: rows have the same fields, and the cursor is the last row’s `{timestamp, id}` or `null` at EOF. Call `close()` when done.
+
+Connect `owner/repo` and the relative exporter path. The live runner reads the target repository’s GitHub default branch, not your local checkout. If you own `labishbardiya/row-103`, try `sample/exporter.mjs`: it is still broken on the default branch, `main`, while the review branch you cloned contains the repaired sample.
+
+Start the run, watch live events, review any proposed diff, then explicitly approve publishing a draft PR. A clean replay needs no draft. After approval, the runner reuses a matching open draft if its only change from the reviewed base is the exact same exporter repair; otherwise it creates a new draft. When a reused draft shows PASS, the runner has revalidated the existing successful SonarQube Cloud check on that exact draft head, not started a fresh scan.
+
+GitHub writes happen only after approval; the runner never merges. It holds one job in memory and polls Sonar for up to five minutes; use manual recheck afterward.
+
+The runner executes exporter code locally and sends source to the configured Tirion model when repairing. Use trusted code only, keep secrets out of inputs, and keep the loopback dashboard unexposed.
+
 ## Set up a new live repair
 
 Unlike the replay, this runs the workflow in real time and needs a configured AI provider. The workflow and recovery steps are unchanged; `shift.mjs` starts from the archived broken fixture and edits a separate candidate, not the tracked exporter.

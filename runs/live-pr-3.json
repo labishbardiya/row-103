@@ -1,0 +1,141 @@
+{
+  "target": {
+    "repo": "labishbardiya/row-103",
+    "path": "sample/exporter.mjs",
+    "base": "77fce82d7232424e95e7e5b053bf921a643d951d"
+  },
+  "events": [
+    {
+      "id": 1,
+      "at": "2026-12-23T06:58:03.364Z",
+      "message": "Connecting with local GitHub credentials."
+    },
+    {
+      "id": 2,
+      "at": "2026-12-23T06:58:07.972Z",
+      "message": "Connected. Ready to run the exporter checks."
+    },
+    {
+      "id": 3,
+      "at": "2026-12-23T06:58:08.550Z",
+      "message": "Starting the read-only repair run."
+    },
+    {
+      "id": 4,
+      "at": "2026-12-23T06:58:08.552Z",
+      "message": "Preparing the isolated replay."
+    },
+    {
+      "id": 5,
+      "at": "2026-12-23T06:58:08.646Z",
+      "message": "Scanning the original exporter and no-tie controls."
+    },
+    {
+      "id": 6,
+      "at": "2026-12-23T06:58:08.748Z",
+      "message": "Replay found 20 failures across 92 cases, including 16 passing no-tie controls."
+    },
+    {
+      "id": 7,
+      "at": "2026-12-23T06:58:09.011Z",
+      "message": "investigate (investigator): Check whether continuation omits the ID tie-break at equal timestamps."
+    },
+    {
+      "id": 8,
+      "at": "2026-12-23T06:58:09.011Z",
+      "message": "Confirmed a tied-cursor failure. Requesting a local Tirion repair."
+    },
+    {
+      "id": 9,
+      "at": "2026-12-23T06:58:31.584Z",
+      "message": "review (reviewer): Prioritize the descending timestamp, ascending ID regression check."
+    },
+    {
+      "id": 10,
+      "at": "2026-12-23T06:58:31.584Z",
+      "message": "Review priority: Prioritize the descending timestamp, ascending ID regression check."
+    },
+    {
+      "id": 11,
+      "at": "2026-12-23T06:58:31.584Z",
+      "message": "Independently replaying the full matrix on the repaired exporter."
+    },
+    {
+      "id": 12,
+      "at": "2026-12-23T06:58:31.643Z",
+      "message": "Repair passed all 92 replay cases, including 16 no-tie controls."
+    },
+    {
+      "id": 13,
+      "at": "2026-12-23T06:58:31.644Z",
+      "message": "Removing temporary replay files."
+    },
+    {
+      "id": 14,
+      "at": "2026-12-23T06:58:31.645Z",
+      "message": "Proposal ready. Review the diff before publishing."
+    },
+    {
+      "id": 15,
+      "at": "2026-12-23T06:58:45.695Z",
+      "message": "Creating or reusing the explicitly approved draft PR."
+    },
+    {
+      "id": 16,
+      "at": "2026-12-23T06:58:45.832Z",
+      "message": "Refreshing the pinned default branch and original blob."
+    },
+    {
+      "id": 17,
+      "at": "2026-12-23T06:58:49.390Z",
+      "message": "Looking for an existing identical draft."
+    },
+    {
+      "id": 18,
+      "at": "2026-12-23T06:58:52.049Z",
+      "message": "Creating a repair branch from the reviewed base."
+    },
+    {
+      "id": 19,
+      "at": "2026-12-23T06:58:53.728Z",
+      "message": "Committing only the reviewed exporter."
+    },
+    {
+      "id": 20,
+      "at": "2026-12-23T06:58:58.982Z",
+      "message": "Opening a draft pull request."
+    },
+    {
+      "id": 21,
+      "at": "2026-12-23T06:59:00.317Z",
+      "message": "Draft pull request confirmed."
+    },
+    {
+      "id": 22,
+      "at": "2026-12-23T06:59:00.317Z",
+      "message": "Draft PR #3 confirmed. Waiting for Sonar."
+    },
+    {
+      "id": 23,
+      "at": "2026-12-23T06:59:14.113Z",
+      "message": "Waiting for a completed Sonar check."
+    },
+    {
+      "id": 24,
+      "at": "2026-12-23T06:59:41.683Z",
+      "message": "Sonar passed on the draft commit. (d3d5bee)"
+    }
+  ],
+  "phase": "published",
+  "pr": {
+    "number": 3,
+    "url": "https://github.com/labishbardiya/row-103/pull/3",
+    "sha": "d3d5beee9d7efe32b519934ec74cfb61dc790d9f"
+  },
+  "sonar": {
+    "status": "pass",
+    "message": "Sonar passed on the draft commit. (d3d5bee)",
+    "checkId": 158376376740,
+    "checkUrl": "https://github.com/labishbardiya/row-103/runs/158376376740"
+  }
+}
