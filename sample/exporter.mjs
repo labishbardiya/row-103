@@ -33,8 +33,9 @@ export function createExporter(records) {
       }
 
       const after = time === 'ASC' ? '>' : '<';
-      const continuation = cursor === null ? '' : `AND timestamp ${after} ?`;
-      const params = cursor === null ? [tenant] : [tenant, cursor.timestamp];
+      const idAfter = id === 'ASC' ? '>' : '<';
+      const continuation = cursor === null ? '' : `AND (timestamp ${after} ? OR (timestamp = ? AND id ${idAfter} ?))`;
+      const params = cursor === null ? [tenant] : [tenant, cursor.timestamp, cursor.timestamp, cursor.id];
       const rows = db.prepare(`
         SELECT id, timestamp, tenant FROM events
         WHERE tenant = ? ${continuation}
