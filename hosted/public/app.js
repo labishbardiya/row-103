@@ -203,6 +203,20 @@ function diffRange(label, side, lines, start, end) {
   return range;
 }
 
+function splitLines(source) {
+  // Keep line endings for comparison; a final newline is not an extra blank line.
+  const lines = [];
+  let offset = 0;
+  let newline = source.indexOf('\n', offset);
+  while (newline !== -1) {
+    lines.push(source.slice(offset, newline + 1));
+    offset = newline + 1;
+    newline = source.indexOf('\n', offset);
+  }
+  if (offset < source.length) lines.push(source.slice(offset));
+  return lines;
+}
+
 function renderDiff(original, proposed) {
   const diff = $('source-diff');
   if (original === proposed) {
@@ -210,9 +224,8 @@ function renderDiff(original, proposed) {
     return;
   }
 
-  // Keep line endings for comparison; a final newline is not an extra blank line.
-  const before = original.match(/[^\n]*\n|[^\n]+/g) ?? [];
-  const after = proposed.match(/[^\n]*\n|[^\n]+/g) ?? [];
+  const before = splitLines(original);
+  const after = splitLines(proposed);
   let start = 0;
   let beforeEnd = before.length;
   let afterEnd = after.length;
