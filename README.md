@@ -4,7 +4,7 @@
 
 **Overnight result** — In [6 hours and 10 minutes](runs/night-20261223-0005/night-shift.log), the original exporter failed 1,356 of 3,700 synthetic SQLite cases. The monitored repair passed all 3,700. The [morning report](runs/night-20261223-0005/morning-report.md) separates that result from the fresh repair and lists what still needed review.
 
-[Open the scanner](https://row-103.vercel.app/) · [Read the morning report](https://labishbardiya.github.io/row-103/) · [Reproduce the results](#reproduce-the-archive-nodejs-24)
+[Open the scanner](https://row-103.vercel.app/) · [Open the morning report](https://row-103.vercel.app/#report) · [Reproduce the results](#reproduce-the-archive-nodejs-24)
 
 An export can finish successfully and leave records behind. In our SQLite example, rows 102 and 103 have the same timestamp. The first page ends at row 102. Asking for a *later* timestamp skips row 103.
 
@@ -13,13 +13,38 @@ An export can finish successfully and leave records behind. In our SQLite exampl
 | After the last timestamp | 101, 102 | 104 |
 | After the last timestamp and ID | 101, 102 | **103**, 104 |
 
-Row 103 looks for these mistakes, tests proposed repairs on synthetic records and lets you review the change before opening a draft pull request. The fix uses a unique tie-breaker in both the sort order and the condition that starts the next page.
+Row 103 looks for these mistakes, tests proposed repairs on synthetic records and lets you review the change before opening a draft pull request. The original already sorts by timestamp and ID. The repair uses both values to resume in the correct direction.
 
-## Try it
+## Verify Row 103 in 90 seconds
 
-1. Open the [export replay](https://row-103.vercel.app/#replay). Leave the page size at 100 with all timestamps tied. Switch from **Original** to **Repaired**. The browser simulation goes from 100 to 429 records. Expand **Inspect page boundaries** to see where each page starts.
-2. Open the [GitHub scanner](https://row-103.vercel.app/#scan), select **LeverageAI** and run a scan. Review the suggested change and the test results. Guests can use the example without signing in.
-3. Open the [overnight evidence](https://row-103.vercel.app/#report). Across 37 cycles, the original exporter failed **1,356 of 3,700** synthetic cases. The monitored repair failed **zero**. These results belong to the recorded SQLite run, separate from the browser simulation and the LeverageAI scan.
+No sign-in required. The browser replay, LeverageAI scan and overnight run are three separate checks.
+
+| Time | What to open | What to look for |
+| --- | --- | --- |
+| 0–15s | [Export replay](https://row-103.vercel.app/#replay) | Set page size to 100 with all timestamps tied. **Original** returns 100 of 429 records. |
+| 15–30s | Select **Partial fix** | It passes with ascending IDs. Under **Ties and sort directions**, set **ID order** to **Descending**. The partial fix fails. **Repaired** returns all 429 in either direction. |
+| 30–45s | [GitHub scanner](https://row-103.vercel.app/#scan) | Select **LeverageAI** and run the guest example. Failures drop from 15 to 0 across 48 synthetic cases. |
+| 45–60s | [LeverageAI draft PR #6](https://github.com/labishbardiya/LeverageAI/pull/6/files) | Inspect the one-line change. A human still needs to decide whether the higher ID should win. |
+| 60–75s | [Recovery trace](runs/release-recovery.jsonl) | Worker 2965 starts verification. Worker 3511 resumes it. Find the single `repair_completed` event. |
+| 75–90s | [Morning report](https://row-103.vercel.app/#report) | NightWatch rechecked one repair across 37 cycles of 100 fresh SQLite cases each. [Read the timestamped log](runs/night-20261223-0005/night-shift.log). |
+
+### What blocked a merge?
+
+On [Telegram PR #4](https://github.com/labishbardiya/row-103/pull/4), SonarQube [failed the first check with five findings](https://github.com/labishbardiya/row-103/runs/158694506059). After we corrected the code, [the next check passed with zero annotations](https://github.com/labishbardiya/row-103/runs/158695338748). The [live GitHub rules for main](https://api.github.com/repos/labishbardiya/row-103/rules/branches/main) require a pull request and both **SonarCloud Code Analysis** and **Row 103 candidate**.
+
+In a [separate S4036 rehearsal](runs/release-sonar-rehearsal.json), Omega coordinated the repair and an independent verifier rejected Tirion’s first edit. The retry matched the historical fix byte for byte. That replay did not run a fresh SonarQube scan or authorize a merge.
+
+### Run two controlled checks locally
+
+From a fresh clone with Node.js 24, run these without model credentials.
+
+```sh
+npm ci --ignore-scripts
+npm run demo:challenge
+npm run demo:recovery
+```
+
+The challenge catches a partial repair that only handles ascending IDs. The recovery drill terminates a worker and resumes verification from an Omega checkpoint. Both use controlled inputs. To rerun the recorded sweeps, [reproduce the archive](#reproduce-the-archive-nodejs-24). For a new Tirion repair, [run the live workflow](#build-and-run-fresh-local-evidence).
 
 For live scans, see [hosted setup and permissions](hosted/README.md). For a trusted standalone exporter, see [the local workflow](#run-against-your-github-repository).
 
@@ -116,6 +141,13 @@ Historical evidence: [SonarQube Cloud `main` summary](https://sonarcloud.io/summ
 Historical invocations: `node nightwatch.mjs fresh-smoke-id --smoke` or `node nightwatch.mjs fresh-full-id`. Full mode schedules 37 ten-minute slots over 370 real minutes, 100 fresh synthetic cases per slot, and a separate fresh Omega/Tirion repair. Redacted outputs are `runs/ID/night-shift.log` and `morning-report.md`; nothing pushes or merges. An allowlisted exact-revision failed Sonar annotation can trigger isolated repair with one verifier retry and a verified local patch; optional `SONAR_TOKEN` supports missing-rule lookup. Missing/stale evidence holds. A local candidate needs full tests and fresh Sonar results.
 
 </details>
+
+## What we found upstream
+
+We tested two failure modes separately from the overnight run.
+
+- [Tirion issue #9](https://github.com/tirioncode/tirion/issues/9) — A parent process wrote a line and left stdin open. With a one-second deadline, Tirion was still waiting after four seconds. We filed a runnable reproduction. Closing stdin after writing worked around the delay.
+- [Omega issue #851](https://github.com/future-agi/omega/issues/851) and [our proposed fix in PR #852](https://github.com/future-agi/omega/pull/852) — A constructed checkpoint history restored a removed input after compression. Our patch starts a full snapshot when input disappears. All 26 targeted tests passed locally, including seven with PGlite. The full workspace check stopped at the format step because the shallow clone lacked the merge base. Row 103 still uses the published Omega 1.9.0 release.
 
 ## Tools and authorship disclosure
 

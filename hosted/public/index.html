@@ -318,6 +318,7 @@
           <fieldset class="replay-modes">
             <legend class="sr-only">Cursor mode</legend>
             <label><input class="sr-only" type="radio" name="cursor" value="original" checked><span>Original</span></label>
+            <label><input class="sr-only" type="radio" name="cursor" value="partial"><span>Partial fix</span></label>
             <label><input class="sr-only" type="radio" name="cursor" value="repaired"><span>Repaired</span></label>
           </fieldset>
           <label class="page-size" for="page-size">Page size
@@ -337,6 +338,8 @@
           <p><strong id="returned-count">—</strong><span> / 429 returned</span></p>
           <p class="missing-count"><strong id="missing-count">—</strong> missing</p>
         </div>
+        <p class="hint" id="challenge-result" role="status"></p>
+        <button id="reverse-ids" class="text-button" type="button">Reverse ID order</button>
         <figure class="record-figure">
           <div class="record-grid" id="record-grid" aria-hidden="true"></div>
           <figcaption>
@@ -358,32 +361,53 @@
         <div><h2 id="report-title">Overnight verification</h2></div>
         <span class="badge archive">Archived · 23 Dec 2026</span>
       </div>
-      <p class="intro"><code>night-20261223-0005</code> · A completed 6h 10m run. These are recorded synthetic SQLite results, separate from the current scan and browser replay.</p>
+      <div class="review-decision">
+        <div>
+          <h3>LeverageAI needs a decision</h3>
+          <p>When two sessions share a timestamp, should the higher ID win? The proposed fix always picks 103 over 101. Confirm that rule before merging.</p>
+        </div>
+        <a href="https://github.com/labishbardiya/LeverageAI/pull/6">Review draft PR #6</a>
+      </div>
+      <p class="intro"><code>night-20261223-0005</code> · 6h 10m of synthetic SQLite tests on the sample exporter. The LeverageAI scan and browser replay are separate.</p>
       <dl class="report-stats">
         <div><dt>Cycles completed</dt><dd>37 / 37</dd></div>
         <div><dt>Baseline failures</dt><dd>1,356 / 3,700</dd></div>
         <div><dt>Monitored PR #1 failures</dt><dd>0 / 3,700</dd></div>
       </dl>
+      <div class="run-sources">
+        <span>No failed gates, blocked validations or missed cycles during this run.</span>
+        <a href="https://github.com/labishbardiya/row-103/blob/9fc0db5897621f258cdcbec17780bbdd20b4ba1f/runs/night-20261223-0005/morning-report.md">Pinned morning report</a>
+        <a href="https://github.com/labishbardiya/row-103/blob/9fc0db5897621f258cdcbec17780bbdd20b4ba1f/runs/night-20261223-0005/night-shift.log">Pinned structured log</a>
+      </div>
+      <h3 class="review-heading">What broke outside the overnight run</h3>
       <div class="report-notes">
-        <div id="proof"><h3>Run archive</h3><p>No failed gates, blocked validations, or missed slots were recorded.</p>
+        <div id="proof">
+          <h4>Five findings corrected</h4>
+          <p>SonarQube flagged five issues in the Telegram integration. After the fixes, the next scan passed with zero new issues.</p>
           <ul class="evidence-links">
-            <li><a href="https://github.com/labishbardiya/row-103/blob/9fc0db5897621f258cdcbec17780bbdd20b4ba1f/runs/night-20261223-0005/morning-report.md">Pinned morning report</a></li>
-            <li><a href="https://github.com/labishbardiya/row-103/blob/9fc0db5897621f258cdcbec17780bbdd20b4ba1f/runs/night-20261223-0005/night-shift.log">Pinned structured log</a></li>
+            <li><a href="https://github.com/labishbardiya/row-103/runs/158694506059">Failed scan · 5 findings</a></li>
+            <li><a href="https://github.com/labishbardiya/row-103/runs/158695338748">Passing scan · 0 new issues</a></li>
           </ul>
         </div>
-        <div id="recovery-proof"><h3>Recovery and follow-up</h3><p>A separate interruption drill resumed at verification. Post-run CI and Sonar checks passed after isolating the broken baseline in a fixture.</p>
+        <div>
+          <h4>First repair rejected</h4>
+          <p>In a replay of Sonar rule S4036, the verifier rejected Tirion’s first edit. The retry matched the historical fix. This replay did not run a fresh SonarQube scan.</p>
           <ul class="evidence-links">
-            <li><a href="https://github.com/labishbardiya/row-103/blob/9fc0db5897621f258cdcbec17780bbdd20b4ba1f/runs/validation-01-interruption.txt">Interruption and resume log</a></li>
+            <li><a href="https://github.com/labishbardiya/row-103/blob/cd52cef12c2e7b7fd8349c0a3cf9400149e69509/runs/release-sonar-rehearsal.json">Compare both attempts</a></li>
+          </ul>
+        </div>
+        <div id="recovery-proof">
+          <h4>Verification resumed</h4>
+          <p>We stopped worker 2965 mid-check. Worker 3511 resumed from Omega’s checkpoint and verified the same patch without asking Tirion to rewrite it.</p>
+          <ul class="evidence-links">
+            <li><a href="https://github.com/labishbardiya/row-103/blob/cd52cef12c2e7b7fd8349c0a3cf9400149e69509/runs/release-recovery.jsonl">Compare worker IDs and hashes</a></li>
             <li><a href="https://github.com/labishbardiya/row-103/blob/9fc0db5897621f258cdcbec17780bbdd20b4ba1f/runs/night-20261223-0005/post-run-verification.json">Post-run verification</a></li>
           </ul>
-        </div>
-        <div><h3>LeverageAI follow-up</h3><p>A separate repository and review, not the monitored overnight candidate.</p>
-          <ul class="evidence-links"><li><a href="https://github.com/labishbardiya/LeverageAI/pull/6">LeverageAI PR #6</a></li></ul>
         </div>
       </div>
     </section>
   <dialog id="preferences"><form method="dialog"><button class="secondary">Close</button></form><h2>Settings</h2><label><input type="checkbox" id="night"> Dark theme</label><label><input type="checkbox" id="compact"> Compact cycle history</label></dialog></main>
 
-  <footer class="wrap foot"><span>Row 103 · SQL pagination review</span><a href="https://labishbardiya.github.io/row-103/">Read the overnight report ↗</a></footer>
+  <footer class="wrap foot"><span>Row 103 · SQL pagination review</span><a href="#report">Back to the overnight report</a></footer>
 </body>
 </html>

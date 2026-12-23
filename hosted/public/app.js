@@ -648,14 +648,42 @@ function replayPages({ ties, timeOrder, idOrder, pageSize, repaired }) {
   return { records, pages };
 }
 
+// The deliberately limited repair handles ties in ascending order only.
+function handlesTies(mode, idOrder) {
+  return mode === 'repaired' || (mode === 'partial' && idOrder === 'asc');
+}
+
+function renderChallenge(options, mode, idOrder) {
+  const results = ['asc', 'desc'].map(direction => {
+    const { records, pages } = replayPages({
+      ...options, idOrder: direction, repaired: handlesTies(mode, direction),
+    });
+    const actual = pages.flatMap(page => page.rows);
+    const match = actual.length === records.length && records.every((row, i) => row.id === actual[i].id);
+    return { match, count: actual.length };
+  });
+  const verdict = results.every(result => result.match) ? 'Both orders pass' : 'Rejected';
+  const counts = results.map(result => result.count + '/' + replaySize);
+  show('challenge-result', verdict + ' · Ascending ' + counts[0] + ' · Descending ' + counts[1] +
+    (mode === 'partial' ? '. This example only breaks ties when IDs increase.' : '.'));
+  show('reverse-ids', idOrder === 'asc' ? 'Try descending IDs' : 'Try ascending IDs');
+}
+
+$('reverse-ids').addEventListener('click', () => {
+  const order = $('id-order');
+  order.value = order.value === 'asc' ? 'desc' : 'asc';
+  renderReplay();
+});
+
 function renderReplay() {
   const settings = new FormData(replayForm);
-  const repaired = settings.get('cursor') === 'repaired';
+  const mode = settings.get('cursor');
   const timeOrder = settings.get('timeOrder');
   const idOrder = settings.get('idOrder');
-  const { records, pages } = replayPages({
-    ties: settings.get('ties'), timeOrder, idOrder, repaired, pageSize: Number(settings.get('pageSize')),
-  });
+  const options = { ties: settings.get('ties'), timeOrder, pageSize: Number(settings.get('pageSize')) };
+  const repaired = handlesTies(mode, idOrder);
+  const { records, pages } = replayPages({ ...options, idOrder, repaired });
+  renderChallenge(options, mode, idOrder);
   const returned = new Set(pages.flatMap(({ rows }) => rows.map(record => record.id)));
   records.forEach(({ id, timestamp }, index) => {
     const cell = cells[index];

@@ -285,7 +285,7 @@ function renderEvidence(run, receipt) {
   const post = $('post-run');
   post.replaceChildren(element('p', 'Future AGI Omega coordinated the investigation and review. Sonar Tirion repaired the exporter. ' +
     `Repair SHA-256 ${worker.hash.slice(0, 12)}… matches the receipt. Logged repair usage: ${integer.format(usage.input_tokens)} input / ` +
-    `${integer.format(usage.output_tokens)} output tokens. A human still needs to review PR #2 and decide whether to merge.`));
+    `${integer.format(usage.output_tokens)} output tokens. PR #2 later merged after verification.`));
   const retest = receipt.reviewGate?.checks;
   checkRow(post, 'Initial SonarCloud check', receipt.initialSonar, receipt.initialSonar?.html_url);
   if (receipt.initialCI && receipt.followup) post.append(element('p', `Initial CI ${receipt.initialCI}. ${receipt.followup}`));
