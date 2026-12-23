@@ -1,5 +1,9 @@
 # Row 103
 
+[**Watch the 2:59 Night Shift demo**](https://youtu.be/-m45XVIwc3c) · [Tirion build log](runs/dashboard-tirion-edits.jsonl) · [Crash recovery](https://youtu.be/-m45XVIwc3c?t=121) · [SonarQube on main](https://sonarcloud.io/summary/overall?id=labishbardiya_row-103&branch=main)
+
+**Overnight result** — In [6 hours and 10 minutes](runs/night-20261223-0005/night-shift.log), the original exporter failed 1,356 of 3,700 synthetic SQLite cases. The monitored repair passed all 3,700. The [morning report](runs/night-20261223-0005/morning-report.md) separates that result from the fresh repair and lists what still needed review.
+
 [Open the scanner](https://row-103.vercel.app/) · [Read the morning report](https://labishbardiya.github.io/row-103/) · [Reproduce the results](#reproduce-the-archive-nodejs-24)
 
 An export can finish successfully and leave records behind. In our SQLite example, rows 102 and 103 have the same timestamp. The first page ends at row 102. Asking for a *later* timestamp skips row 103.
@@ -115,7 +119,7 @@ Historical invocations: `node nightwatch.mjs fresh-smoke-id --smoke` or `node ni
 
 ## Tools and authorship disclosure
 
-Sonar Tirion authored the recorded exporter repairs and implementation work documented in the edit trails. Codex and subagents directed tasks, reviewed code, tested the workflows and implemented the Telegram integration and worked on the dashboard and documentation. Future AGI Omega coordinates agents and checkpoints. Local Qwen via Ollama investigates and reviews the exporter, and SonarQube Cloud provides static analysis. The opening clip used o11 Launch Video Kit.
+Sonar Tirion authored the recorded exporter repairs and implementation work documented in the edit trails. Codex and subagents directed tasks, reviewed code, tested the workflows, implemented the Telegram integration and contributed to the dashboard and documentation. Future AGI Omega coordinates agents and checkpoints. Local Qwen via Ollama investigates and reviews the exporter, and SonarQube Cloud provides static analysis. Demo production used o11, HyperFrames and ElevenLabs narration. The video includes a replay of timestamped Tirion edits, a condensed recovery recording and illustrated Telegram messages.
 
 [Tirion edits](runs/tirion-edits.jsonl) · [Hosted scanner](runs/hosted-tirion-edits.jsonl) · [Dashboard](runs/dashboard-tirion-edits.jsonl) · [Local workflow](runs/live-tirion-edits.jsonl) · [NightWatch](runs/nightwatch-tirion-edits.jsonl) · [Release](runs/release-tirion-edits.jsonl)
 
