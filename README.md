@@ -26,6 +26,20 @@ Evidence: [night-shift.log](runs/night-20261223-0005/night-shift.log) · [mornin
 
 **Sponsor tools and AI disclosure:** Codex designed the project, directed Tirion, and verified the results. Tirion authored the code and performs the live repair. Future AGI Omega orchestrates the workflow, checkpoints, and verification tools; local Qwen via Ollama investigates and reviews. SonarQube Cloud provides static analysis for the separate promotion gate.
 
+## Hosted preview
+
+Open the [Vercel preview](https://row-103.vercel.app/) to scan source files from public GitHub repositories. It accepts only `.js`, `.cjs`, `.mjs`, `.ts`, `.tsx`, `.sql`, and `.py` files up to 96 KiB. Source is always treated as text, never executed. The scanner matches a limited set of SQL patterns: timestamp-only ordering with `LIMIT`, `OFFSET`, or keyset pagination. The synthetic tie model illustrates the matched pattern; it does not test the target app. The preview offers conservative, deterministic proposals only for the known exporter template and select top-N cases.
+
+Omega orchestrates scans. Guest scans use `worker_threads` for heap isolation only, not as a security sandbox; no untrusted code runs. Signed-in scans use a fresh Vercel Sandbox with deny-all networking per scan. The preview does not run Tirion inference; the local CLI workflow below can run trusted exporter code and use configured Tirion inference for repair.
+
+**Second example:** In `labishbardiya/LeverageAI`, `src/lib/db/postgres.ts` at commit `15ff1a557015cada58ca7cb39c7aa934013cc187`, line 220 sorts by timestamp with `LIMIT 1`. In a disposable PostgreSQL 17 test with synthetic tied rows, reversing insertion order changed the returned ID from `101` to `103`. Adding `id DESC` as the tie-breaker returned `103` in both orders. This demonstrates deterministic selection, not that `103` is newer or that production lost data.
+
+### Deploy the hosted preview
+
+1. Create a Vercel project with `hosted/` as its root directory and Node.js 24 as its runtime. Set `ROW_ORIGIN` to the HTTPS deployment origin without a trailing slash and `ROW_SECRET` to a base64-encoded 32-byte secret.
+2. To enable the optional login and draft PR flow, configure a GitHub App with the callback URL `$ROW_ORIGIN/api/auth?action=callback` and repository permissions **Contents: read and write**, **Pull requests: read and write**, and **Checks: read**. Set `GH_CLIENT_ID` and `GH_CLIENT_SECRET` to the app’s OAuth credentials and `GH_APP_SLUG` to its slug in Vercel. These are setup instructions, not a claim that login is active on the public preview.
+3. Install the app on the selected personally owned repositories and enable SonarQube Cloud PR analysis there. Review the proposed diff yourself before explicitly authorizing a draft PR, and review the PR and its checks before any manual merge. Usage caps are per instance, not a global limit.
+
 ## Run against your GitHub repository
 
 [GitHub Pages](https://labishbardiya.github.io/row-103/) shows static run history only. For live runs, set up the local runner with Node.js 24:

@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Inspect a GitHub file for SQL pagination that can skip tied rows.">
+  <title>Row 103 — GitHub export scanner</title>
+  <link rel="stylesheet" href="/style.css">
+  <script type="module" src="/app.js"></script>
+</head>
+<body>
+  <a class="skip" href="#scan">Skip to scanner</a>
+  <header class="mast wrap">
+    <a class="brand" href="/" aria-label="Row 103 home"><span class="brand-mark" aria-hidden="true"></span> Row 103</a>
+    <div class="account">
+      <span id="auth-state" role="status">Checking GitHub sign-in…</span>
+      <a id="sign-in" href="/api/auth?action=login" hidden>Sign in with GitHub</a>
+      <a id="install" hidden>Install GitHub App</a>
+      <button id="sign-out" class="text-button" type="button" hidden>Sign out</button>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section class="hero" aria-labelledby="title">
+      <div>
+        <p class="kicker">ROW 103 / SQL PAGINATION</p>
+        <h1 id="title">Find the rows your export skips.</h1>
+        <p class="lede">Inspect SQL in a GitHub file and simulate what happens when rows tie at a page boundary. Your source is never executed.</p>
+      </div>
+      <svg class="dawn" viewBox="0 0 320 205" aria-hidden="true" focusable="false">
+        <defs>
+          <linearGradient id="sun" x2="0" y2="1" gradientUnits="objectBoundingBox">
+            <stop stop-color="#ffe3ad"/><stop offset="1" stop-color="#f57537"/>
+          </linearGradient>
+        </defs>
+        <g fill="none" stroke="#e9a580" opacity=".5">
+          <path d="M88 100a72 72 0 0 1 144 0M76 100a84 84 0 0 1 168 0M64 100a96 96 0 0 1 192 0"/>
+          <path d="M11 100h298M35 92h18m214 0h18M45 84h15m200 0h15"/>
+        </g>
+        <path d="M101 100a59 59 0 0 1 118 0Z" fill="url(#sun)"/>
+        <g stroke="#adbbc2" fill="#1b3143">
+          <rect x="23" y="112" width="128" height="72" rx="7"/>
+          <rect x="169" y="112" width="128" height="72" rx="7"/>
+        </g>
+        <path d="M160 109v80" stroke="#ffc095" stroke-dasharray="3 5"/>
+        <g fill="none" stroke="#d7e4dd" stroke-width="3" stroke-linecap="round">
+          <path d="M38 131h10m12 0h63m-85 16h10m12 0h63m-85 16h10m12 0h45M184 147h10m12 0h63m-85 16h10m12 0h53"/>
+        </g>
+        <rect x="179" y="121" width="102" height="17" rx="3" fill="#ffc095" fill-opacity=".09" stroke="#ffc095" stroke-dasharray="4 3"/>
+        <path d="M185 130h8m13 0h48" stroke="#ffc095" stroke-width="2" stroke-linecap="round"/>
+      </svg>
+    </section>
+
+    <div class="workspace">
+      <section class="panel scan" id="scan" aria-labelledby="scan-title">
+        <p class="kicker">01 / TARGET</p>
+        <h2 id="scan-title">Scan a GitHub file</h2>
+        <p class="intro">No sign-in needed for public repositories. Enter a repository and a file on its default branch.</p>
+        <form id="scan-form">
+          <fieldset id="target-fields">
+            <legend class="sr-only">GitHub scan target</legend>
+            <div class="presets" aria-label="Example targets">
+              <button id="leverage" type="button" class="chip" aria-pressed="true">LeverageAI</button>
+              <button id="sample" type="button" class="chip" aria-pressed="false">Row 103 sample</button>
+            </div>
+            <label for="repo">Repository <span>owner/repo</span></label>
+            <input id="repo" name="repo" required spellcheck="false" autocapitalize="none" autocomplete="off" pattern="[A-Za-z0-9_.\-]+/[A-Za-z0-9_.\-]+" title="GitHub owner/repo" value="labishbardiya/LeverageAI">
+            <label for="path">File path</label>
+            <input id="path" name="path" required spellcheck="false" autocapitalize="none" autocomplete="off" aria-describedby="extensions" value="src/lib/db/postgres.ts">
+            <p id="extensions" class="hint">Supported: .js, .cjs, .mjs, .ts, .tsx, .py, .sql</p>
+          </fieldset>
+          <div class="actions">
+            <button id="scan-submit" class="primary" type="submit">Run scan <span aria-hidden="true">↗</span></button>
+            <button id="change-target" class="secondary" type="button" hidden>Change target</button>
+          </div>
+        </form>
+        <p id="target-note" class="hint" hidden>Target pinned to keep the scan and draft review in sync. Changing it clears this review and stops any automatic checks.</p>
+      </section>
+
+      <section class="panel evidence" aria-labelledby="evidence-title">
+        <div class="section-head">
+          <div><p class="kicker">02 / EVIDENCE</p><h2 id="evidence-title">Live event trail</h2></div>
+          <p id="scan-state" class="badge" role="status">Ready</p>
+        </div>
+        <p id="idle" class="intro">Run a scan to see progress, line findings, and how the proposed change behaves on synthetic ties.</p>
+        <ol id="events" class="trail" role="log" aria-label="Scan events" aria-relevant="additions" hidden></ol>
+        <p id="scan-error" class="error" role="alert" hidden></p>
+        <div id="result" class="result" hidden>
+          <div class="section-head"><h3>Scan evidence</h3><span id="kind" class="badge" hidden></span></div>
+          <p id="summary"></p>
+          <dl class="metrics" id="metrics" aria-label="Synthetic failing cases" hidden>
+            <div><dt>Before</dt><dd id="before"></dd></div>
+            <div><dt id="after-label">With proposal</dt><dd id="after"></dd></div>
+          </dl>
+          <p id="scope" class="hint">Synthetic tie cases only. This is not a count of production rows or a live database test.</p>
+          <dl class="source-meta">
+            <div><dt>Repository</dt><dd><a id="repo-link"></a></dd></div>
+            <div><dt>File</dt><dd><a id="file-link"></a></dd></div>
+            <div><dt>Branch</dt><dd id="branch"></dd></div>
+            <div><dt>Base SHA</dt><dd><a id="commit-link"><code id="base"></code></a></dd></div>
+            <div id="worker-row" hidden><dt>Worker</dt><dd id="worker"></dd></div>
+          </dl>
+          <h3>Static findings</h3>
+          <ul id="findings" class="findings"></ul>
+        </div>
+      </section>
+    </div>
+
+    <section id="review" class="panel review" aria-labelledby="review-title" hidden>
+      <p class="kicker">03 / REVIEW</p>
+      <h2 id="review-title">Review the proposed change</h2>
+      <p id="review-note" class="intro"></p>
+      <details id="source-details">
+        <summary>Compare full source</summary>
+        <div class="source-grid">
+          <div><h3 id="original-title">Original</h3><pre tabindex="0" aria-labelledby="original-title"><code id="original"></code></pre></div>
+          <div><h3 id="proposed-title">Proposed</h3><pre tabindex="0" aria-labelledby="proposed-title"><code id="proposed"></code></pre></div>
+        </div>
+      </details>
+      <p id="publish-unavailable" class="hint">Draft publishing is unavailable for this scan. You can still review the source here.</p>
+      <form id="publish-form" hidden>
+        <label class="confirm"><input id="confirmed" type="checkbox" required> <span>I reviewed the exact change and confirmed the tie order matches the export policy and the ID used to break ties is unique.</span></label>
+        <button id="publish" class="primary" type="submit" disabled>Create GitHub draft PR</button>
+        <p class="hint">Creates a draft against the scanned commit. Row 103 never merges it.</p>
+      </form>
+      <p id="publish-error" class="error" role="alert" hidden></p>
+      <div id="draft" class="draft" hidden>
+        <div class="section-head"><h3><a id="pr-link"></a></h3><button id="recheck" class="secondary" type="button">Recheck now</button></div>
+        <p class="hint">Draft commit: <code id="draft-sha"></code></p>
+        <p id="check-state" role="status"></p>
+        <a id="check-link" hidden>View GitHub check</a>
+      </div>
+    </section>
+  </main>
+
+  <footer class="wrap foot"><span>Row 103 · SQL pagination review</span><a href="https://labishbardiya.github.io/row-103/">Read the overnight report ↗</a></footer>
+</body>
+</html>
