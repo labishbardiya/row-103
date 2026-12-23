@@ -1,0 +1,5 @@
+fixtures/original.mjs text eol=lf
+sample/exporter.mjs text eol=lf
+runs/**/*.log text eol=lf
+runs/**/*.json text eol=lf
+runs/**/*.md text eol=lf
