@@ -32,9 +32,12 @@ export function createExporter(records) {
         throw new RangeError('pageSize must be a positive safe integer');
       }
 
-      const after = time === 'ASC' ? '>' : '<';
-      const continuation = cursor === null ? '' : `AND timestamp ${after} ?`;
-      const params = cursor === null ? [tenant] : [tenant, cursor.timestamp];
+      const afterTime = time === 'ASC' ? '>' : '<';
+      const afterId = id === 'ASC' ? '>' : '<';
+      const continuation = cursor === null ? ''
+        : `AND (timestamp ${afterTime} ? OR (timestamp = ? AND id ${afterId} ?))`;
+      const params = cursor === null ? [tenant]
+        : [tenant, cursor.timestamp, cursor.timestamp, cursor.id];
       const rows = db.prepare(`
         SELECT id, timestamp, tenant FROM events
         WHERE tenant = ? ${continuation}
