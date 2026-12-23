@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { sweep, triageEvidence, validatePins, workerEvidence } from '../nightwatch.mjs';
+import { createExporter } from '../sample/exporter.mjs';
+import { timestampOnlyRegression } from '../fixtures/timestamp-only-regression.mjs';
 
 const prHead = '1544568271201fe1ad9db06b78f500fcc461d2e5';
 const mainHead = '77fce82d7232424e95e7e5b053bf921a643d951d';
@@ -68,14 +70,15 @@ test('triageEvidence preserves the blocked-annotations-unavailable status', () =
   });
 });
 
-test('sweep repeats 100 baseline cases deterministically and changes seed by cycle', () => {
-  const first = sweep(1);
-  assert.deepEqual(sweep(1), first);
-  const second = sweep(2);
+test('sweep compares 100 original and repaired cases deterministically and changes seed by cycle', () => {
+  const first = sweep(1, createExporter, timestampOnlyRegression);
+  assert.deepEqual(sweep(1, createExporter, timestampOnlyRegression), first);
+  const second = sweep(2, createExporter, timestampOnlyRegression);
   assert.notEqual(second.seed, first.seed);
   for (const result of [first, second]) {
     assert.equal(result.cases, 100);
-    assert.equal(result.candidateCases, 0);
+    assert.equal(result.candidateCases, 100);
+    assert.equal(result.newFailures, 0);
     assert.equal(result.exceptions, 0);
     assert.ok(result.originalFailures > 0);
     assert.equal(result.example?.label, 'original');

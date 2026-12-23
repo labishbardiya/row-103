@@ -52,7 +52,7 @@ function handover() {
   });
 }
 
-export function sweep(cycle, candidate) {
+export function sweep(cycle, candidate, originalExporter = baseline) {
   const seed = (0x524f5731 ^ Math.imul(cycle, 0x9e3779b9)) >>> 0;
   let rng = seed;
   const n = max => {
@@ -68,7 +68,7 @@ export function sweep(cycle, candidate) {
     const records = Array.from({ length: size }, (_, j) => ({ id: j + 1, timestamp: 1 + n(ties), tenant: n(5) < weight ? 'night' : 'other' }));
     const options = { tenant: 'night', timeDirection: n(2) ? 'asc' : 'desc', idDirection: n(2) ? 'asc' : 'desc', pageSize: 1 + n(8) };
     counts.cases++;
-    for (const [label, exporter] of [['original', baseline], ['new', candidate]]) {
+    for (const [label, exporter] of [['original', originalExporter], ['new', candidate]]) {
       if (!exporter) continue;
       if (label === 'new') counts.candidateCases++;
       let failure;
