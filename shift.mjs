@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { AgentWorkflowRunner, createProviderFromModel } from '@future-agi/omega-core';
 import { agent, agentStep, createOmega, defineWorkflow, inputStep, outputStep, tool,
   toolStep } from '@future-agi/omega-core/framework';
-import { createExporter } from './sample/exporter.mjs';
+import { createExporter } from './fixtures/original.mjs';
 import { FIXTURE, replay, runProbe } from './replay.mjs';
 import { append, bytes, candidateHash, directory, exec, head, json, lock, parseRepair,
   probeCandidate, readReceipt, safeTask, sha, stat, store } from './shift-local.mjs';
@@ -22,7 +22,7 @@ const DIAGNOSES = [
 const PRIORITIES = ['asc/desc', 'desc/asc'];
 const GATE = 'Manually promote the candidate to a PR and run node gate.mjs <PR-number>. Do not merge without the separate Sonar gate.';
 const REPRO = { tenant: 'night', pageSize: 2, timeDirection: 'asc', idDirection: 'asc' };
-const baseSource = 'sample/exporter.mjs';
+const baseSource = 'fixtures/original.mjs';
 const nodes = id => `{{nodes.${id}.content}}`;
 
 export function baselineEvidence(factory = createExporter) {

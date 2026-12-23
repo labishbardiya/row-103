@@ -5,10 +5,9 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { performance } from 'node:perf_hooks';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { runGate } from './gate.mjs';
-import { shift } from './shift.mjs';
 import { bytes, head, json, safeTask, sha as hashBytes } from './shift-local.mjs';
 import { replay } from './replay.mjs';
-import { createExporter as baseline } from './sample/exporter.mjs';
+import { createExporter as baseline } from './fixtures/original.mjs';
 
 const root = fileURLToPath(new URL('.', import.meta.url));
 const reference = 'validation-02';
@@ -105,6 +104,7 @@ async function main([id, flag, ...extra]) {
     console.error('NightWatch requires unused task IDs.');
     return 2;
   }
+  const { shift } = await import('./shift.mjs');
   const integrationSha = head(root);
   if (integrationSha.length !== 40 || !sha(integrationSha)) throw new Error('invalid-integration-head');
   const dir = join(root, 'runs', id);

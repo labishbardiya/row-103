@@ -2,16 +2,38 @@
 
 Row 103 catches paginated exports that finish successfully but silently skip records.
 
-The sample returns `101 102 | 104` instead of `101 102 | 103 104` (`|` marks the page break). Rows 102 and 103 share a timestamp, so continuing by timestamp alone skips 103. The replay checks first-page evidence as well as the final output, so it can check where pagination resumes, not just which records came back. Night Shift asks Tirion for a repair and checks it without changing the tracked exporter. All records are synthetic.
+Rows 102 and 103 share a timestamp. The original exporter resumes by timestamp alone and returns `101 102 | 104`; the repair resumes by timestamp and ID and returns `101 102 | 103 104`. The replay checks the page boundary as well as the final output. All records are synthetic.
 
-Sonar Tirion authored the project code, tests and documentation and edits the exporter at runtime. Codex handled research, design, prompts, review, test execution and Git operations. Future AGI Omega coordinates two local Qwen agents via Ollama and runs the verification tools.
+## Judge quickstart: replay the recorded run
 
-## Set up and reproduce
+Use **Node.js 24** and Git:
+
+```sh
+git clone --branch review/night-20261223-0005 https://github.com/labishbardiya/row-103.git
+cd row-103
+npm ci --ignore-scripts
+npm run reproduce
+npm run dashboard
+```
+
+Open [the local dashboard](http://127.0.0.1:4103/) or the hosted [live report](https://labishbardiya.github.io/row-103/). Both show recorded evidence. `npm run reproduce` checks the archived artifacts and reruns the deterministic SQLite cases locally. It needs no AI authentication, Tirion, Ollama, or GitHub authentication; it neither waits six hours nor reruns live CI checks.
+
+**Recorded run:** December 23, 2026, 00:05–06:15 IST. Across 37 cycles, the original failed **1,356/3,700** synthetic cases and the monitored candidate failed **0/3,700**. The separate fresh repair worker recorded **four handoffs and eight checkpoints**.
+
+Evidence: [night-shift.log](runs/night-20261223-0005/night-shift.log) · [morning-report.md](runs/night-20261223-0005/morning-report.md) · [post-run-verification.json](runs/night-20261223-0005/post-run-verification.json) · [interruption and resume](runs/validation-01-interruption.txt).
+
+[PR #1](https://github.com/labishbardiya/row-103/pull/1) supplied the monitored artifact; the fresh worker produced a byte-identical repair, but its output did not substitute for PR #1 in the overnight checks. The fresh repair was verified afterward on [PR #2](https://github.com/labishbardiya/row-103/pull/2). Its initial CI failure came from a regression test that assumed the live exporter was still broken. Tirion moved the broken baseline into [`fixtures/original.mjs`](fixtures/original.mjs) without changing the repaired [`sample/exporter.mjs`](sample/exporter.mjs); the subsequent CI and SonarQube Cloud gate passed. `npm run probe` now passes by default because it probes the repaired exporter.
+
+**Sponsor tools and AI disclosure:** Codex designed the project, directed Tirion, and verified the results. Tirion authored the code and performs the live repair. Future AGI Omega orchestrates the workflow, checkpoints, and verification tools; local Qwen via Ollama investigates and reviews. SonarQube Cloud provides static analysis for the separate promotion gate.
+
+## Set up a new live repair
+
+Unlike the replay, this runs the workflow in real time and needs a configured AI provider. The workflow and recovery steps are unchanged; `shift.mjs` starts from the archived broken fixture and edits a separate candidate, not the tracked exporter.
 
 - Use Node.js 24 and Git in a checkout of this repository.
 - Put Tirion on `PATH` and configure it for your chosen provider. The defaults are `openai-codex` and `gpt-6.2-sol`. Set `ROW103_PROFILE` and `ROW103_MODEL` before starting to override them. Resume uses the saved choices.
 - Run Ollama with `qwen2.5vl:3b` available locally. Candidate verification needs `/usr/bin/sandbox-exec` on macOS or a working `bwrap` on Linux.
-- Install dependencies, run the tests, and probe the baseline. The unchanged probe outputs JSON and intentionally exits 1 on the baseline.
+- Install dependencies if needed, run the tests, and probe the repaired sample. To see the original failure, run `npm run probe -- fixtures/original.mjs` (expected exit 1).
 
 ```sh
 node --version
@@ -86,18 +108,18 @@ node handover.mjs sample-drill 123 > morning.md
 
 The handover checks the candidate file bytes against the repair receipt, confirms that the PR base SHA matches the checkout, and checks the GitHub check results. A new patch needs new verification.
 
-## NightWatch
+## NightWatch: historical live CLI (restricted)
 
-Use Node.js 24, an authenticated `gh` on `PATH`, and the Tirion and Ollama setup above. Use a different fresh ID for each invocation.
+This is not the judge replay and cannot reproduce the historical live run on an arbitrary repository or fresh clone. It requires the private local `.row103/validation-02/` evidence (`events.jsonl`, `report.json`, and `candidate/exporter.mjs`), [PR #1](https://github.com/labishbardiya/row-103/pull/1) at `1544568271201fe1ad9db06b78f500fcc461d2e5`, and `main` at `77fce82d7232424e95e7e5b053bf921a643d951d`. The gate and handover check the pinned GitHub revisions and the artifact.
+
+With those prerequisites, use Node.js 24, authenticated `gh` on `PATH`, and the live Tirion and Ollama setup above. Choose a fresh ID for each invocation:
 
 ```sh
-node nightwatch.mjs <fresh-id> --smoke
-node nightwatch.mjs <fresh-id>
+node nightwatch.mjs fresh-smoke-id --smoke
+node nightwatch.mjs fresh-full-id
 ```
 
-The full shift schedules 37 ten-minute slots over 370 real minutes, with 100 fresh synthetic cases per slot and a separate fresh Omega/Tirion repair. The gate and handover inspect GitHub Sonar checks and PR content. Redacted output goes to `runs/ID/night-shift.log` and `runs/ID/morning-report.md`. NightWatch does not push or merge.
-
-The private implementation is bound to reviewed PR1 and its `validation-02` evidence in `.row103`. The files `events.jsonl`, `report.json`, and `candidate/exporter.mjs` under `.row103/validation-02/` are required only for pinned evidence. You cannot reproduce the live check without access.
+The full shift schedules 37 ten-minute slots over 370 real minutes, with 100 fresh synthetic cases per slot and a separate fresh Omega/Tirion repair. Redacted output goes to `runs/ID/night-shift.log` and `runs/ID/morning-report.md`. NightWatch does not push or merge.
 
 A failed Sonar check on the exact revision with an allowlisted annotation triggers an isolated Tirion repair, with one verifier retry and a local patch if verified. `SONAR_TOKEN` can be used to look up a missing rule. The workflow holds if evidence is missing or the gate is stale. A local candidate needs a new full test run and fresh Sonar results.
 
