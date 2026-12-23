@@ -6,28 +6,12 @@ import test from 'node:test';
 import { assessProbe, baselineEvidence, diagnosisForRepair, makeWorkflow, modelChoice } from '../shift.mjs';
 import { candidateHash, json, parseRepair, readReceipt, safeTask, store } from '../shift-local.mjs';
 import { runProbe } from '../replay.mjs';
+import { timestampOnlyRegression } from '../fixtures/timestamp-only-regression.mjs';
 
 function scratch(t) {
   const path = mkdtempSync(join(tmpdir(), 'row103-test-'));
   t.after(() => rmSync(path, { force: true, recursive: true }));
   return path;
-}
-
-// Test-only regression fixture: sort on both keys but intentionally resume on timestamp alone.
-function timestampOnlyRegression(records) {
-  return {
-    page({ tenant, timeDirection = 'asc', idDirection = 'asc', pageSize, cursor = null }) {
-      const time = timeDirection === 'asc' ? 1 : -1;
-      const id = idDirection === 'asc' ? 1 : -1;
-      const rows = records.filter(row => row.tenant === tenant &&
-        (cursor === null || time * (row.timestamp - cursor.timestamp) > 0))
-        .sort((a, b) => time * (a.timestamp - b.timestamp) || id * (a.id - b.id))
-        .slice(0, pageSize);
-      const last = rows.at(-1);
-      return { rows, nextCursor: rows.length === pageSize ? { timestamp: last.timestamp, id: last.id } : null };
-    },
-    close() {},
-  };
 }
 
 test('the timestamp-only regression fixture provides the original gap, minimal witness and healthy control', () => {

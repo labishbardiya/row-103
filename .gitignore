@@ -5,3 +5,5 @@ traces/
 logs/
 *.trace
 *.log
+.hallmark/
+!runs/night-20261223-0005/night-shift.log

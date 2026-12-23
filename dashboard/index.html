@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Row 103 morning report: replay the missing cursor row and inspect the overnight verification evidence.">
+  <title>Morning report | Row 103</title>
+  <link rel="stylesheet" href="./style.css">
+  <link rel="stylesheet" href="./live.css">
+  <script src="./app.js" defer></script>
+  <script src="./live.js" defer></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to report</a>
+  <header class="mast wrap" id="top">
+    <a class="brand" href="#top"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>Row 103</a>
+    <nav aria-label="Report sections"><a href="#replay">Replay</a><a href="#timeline">Timeline</a><a href="#evidence">Evidence</a></nav>
+    <a class="source" href="https://github.com/labishbardiya/row-103/tree/review/night-20261223-0005"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="currentColor"><path d="M12 .7a11.3 11.3 0 0 0-3.57 22c.57.1.77-.25.77-.54v-2.1c-3.15.69-3.82-1.34-3.82-1.34-.51-1.31-1.25-1.65-1.25-1.65-1.03-.7.08-.69.08-.69 1.14.08 1.74 1.17 1.74 1.17 1.01 1.73 2.64 1.23 3.29.94.1-.74.4-1.23.72-1.51-2.52-.29-5.17-1.26-5.17-5.61 0-1.24.44-2.25 1.16-3.04-.12-.29-.5-1.44.11-3 0 0 .95-.3 3.11 1.16a10.8 10.8 0 0 1 5.66 0c2.16-1.46 3.1-1.16 3.1-1.16.62 1.56.23 2.71.12 3 .72.79 1.16 1.8 1.16 3.04 0 4.36-2.66 5.32-5.19 5.6.41.35.77 1.04.77 2.09v3.1c0 .3.2.65.78.54A11.3 11.3 0 0 0 12 .7Z"/></svg> Source</a>
+  </header>
+  <main id="main" class="wrap">
+    <a class="source" href="https://row-103.vercel.app/">Scan a public GitHub file online <span aria-hidden="true">↗</span></a>
+    <details id="live-setup" class="live-setup">
+      <summary>Run locally with Tirion</summary>
+      <p><strong>Preflight:</strong> Node.js 24; macOS <code>sandbox-exec</code> or Linux <code>bwrap</code>; authenticated <code>gh</code> with Contents and Pull requests write access; and Sonar Tirion CLI on <code>PATH</code> configured with <code>openai-codex</code>. Local Ollama <code>qwen2.5vl:3b</code> is optional.</p>
+      <p>Only personally owned, non-fork repos with push access are supported. SonarQube Cloud PR analysis is required for a pass. See the <a href="https://github.com/labishbardiya/row-103/blob/review/night-20261223-0005/README.md#run-against-your-github-repository">README setup guide</a>.</p>
+      <p><a href="https://github.com/labishbardiya/row-103/archive/refs/heads/review/night-20261223-0005.zip">Download the GitHub ZIP</a>, extract it, and run these commands from the extracted folder:</p>
+      <pre><code>npm ci --ignore-scripts
+npm run dashboard</code></pre>
+      <p>Open <a href="http://127.0.0.1:4103/">the local dashboard at 127.0.0.1:4103</a>. GitHub Pages serves only the static report; authenticate locally with <code>gh auth login</code>, not on Pages.</p>
+    </details>
+    <section id="live-panel" class="live-panel panel" aria-labelledby="live-title" hidden>
+      <header class="live-header">
+        <div><h2 id="live-title">Run on your repo</h2></div>
+        <p id="live-phase" class="live-badge" role="status">Loading run status…</p>
+      </header>
+      <p class="live-note"><strong>Preflight:</strong> Node.js 24; macOS <code>sandbox-exec</code> or Linux <code>bwrap</code>; authenticated <code>gh</code> with Contents and Pull requests write access; and Sonar Tirion CLI on <code>PATH</code> configured with <code>openai-codex</code>. Local Ollama <code>qwen2.5vl:3b</code> is optional.</p>
+      <p class="live-note">Only personally owned, non-fork repos with push access are supported. SonarQube Cloud PR analysis is required for a pass. See the <a href="https://github.com/labishbardiya/row-103/blob/review/night-20261223-0005/README.md#run-against-your-github-repository">README setup guide</a>.</p>
+      <p class="live-note">Run only trusted standalone <code>.mjs</code> modules that export <code>createExporter(records)</code>. Start sends the source to your configured Tirion provider. No repository writes occur until you approve a draft PR.</p>
+      <form id="live-form" class="live-form">
+        <label>GitHub repository<input id="live-repo" type="text" placeholder="owner/repo" required maxlength="150" autocomplete="off" spellcheck="false"></label>
+        <label>Relative exporter path<input id="live-path" type="text" placeholder="src/exporter.mjs" required maxlength="512" autocomplete="off" spellcheck="false"></label>
+        <div class="live-actions"><button id="live-connect" type="submit" disabled>Connect GitHub</button><button id="live-start" class="live-primary" type="button" disabled>Start run</button></div>
+      </form>
+      <p id="live-target" class="live-note" hidden></p>
+      <p id="live-error" class="live-error" role="status" hidden></p>
+      <section class="live-stage" aria-labelledby="live-events-title">
+        <h3 id="live-events-title">Live event timeline</h3>
+        <p id="live-empty" class="live-note">Events appear here as the run progresses.</p>
+        <ol id="live-events" class="live-events" role="log" aria-labelledby="live-events-title" hidden></ol>
+      </section>
+      <section id="live-review" class="live-stage" aria-labelledby="live-review-title" hidden>
+        <h3 id="live-review-title">Review proposed changes</h3>
+        <p id="live-review-target" class="live-note"></p>
+        <p id="live-review-mismatch" class="live-error" role="status" hidden>Publishing is disabled while the inputs differ from this draft target.</p>
+        <p class="live-note">Compare removed (−) and added (+) lines. Expand any unchanged section to see the full comparison.</p>
+        <div id="live-diff" class="live-diff" role="region" aria-label="Original versus proposed line diff"></div>
+        <button id="live-publish" class="live-primary" type="button" disabled>Create or reuse draft PR</button>
+      </section>
+      <section id="live-result" class="live-stage" aria-labelledby="live-result-title" hidden>
+        <h3 id="live-result-title">Draft and Sonar status</h3>
+        <div class="live-actions"><a id="live-pr"></a><a id="live-sonar-check" hidden></a><span id="live-sonar" class="live-badge" role="status"></span><button id="live-recheck" type="button" disabled>Recheck Sonar</button></div>
+        <p id="live-sonar-message" class="live-note"></p>
+      </section>
+    </section>
+    <section class="report panel" aria-labelledby="report-title">
+      <div class="panorama">
+        <h1 id="report-title">Morning report</h1>
+        <p id="run-window" class="run-window">Row 103 overnight run</p>
+        <div class="run-line"><span id="run-status" class="run-status" role="status">Run not verified</span><span id="run-duration" class="mono"></span><button id="retry" type="button" hidden>Retry</button></div>
+      </div>
+      <dl class="stats" aria-label="Verified totals">
+        <div><dt>Original failures</dt><dd id="original-total" class="rust">...</dd></div>
+        <div><dt>Repaired failures</dt><dd id="repaired-total" class="teal">...</dd></div>
+        <div><dt>Synthetic cases</dt><dd id="case-total">...</dd></div>
+        <div><dt>Cycles completed</dt><dd id="cycle-total">...</dd></div>
+      </dl>
+      <noscript><p class="notice">JavaScript is off. The teaching example and evidence links are available, but the run cannot be verified here.</p></noscript>
+    </section>
+
+    <section id="replay" class="panel section" aria-labelledby="replay-title">
+      <header class="section-head"><div><h2 id="replay-title">Where did row 103 go?</h2></div>
+        <button class="replay-button" type="button" id="play" hidden><svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M3 9a7 7 0 1 1 1 5M3 4v5h5" stroke-linecap="round" stroke-linejoin="round"/></svg> Replay</button>
+      </header>
+      <p class="intro">Row 103 has the same timestamp as row 102, the last record on page 1. The original cursor only looked for a later timestamp, so it skipped 103. The repair uses the ID to break the tie.</p>
+      <p class="teaching">Four-record demo, not a logged sweep</p>
+      <div class="lanes" id="lanes" data-step="2">
+        <div class="page-labels" aria-hidden="true"><span>Page 1</span><span>Page 2</span></div>
+        <div class="lane">
+          <span class="lane-name">Original</span><span class="tile">101</span><span class="tile cursor">102</span><span class="boundary" aria-hidden="true"></span><span class="tile ghost" aria-label="Row 103 missing">103</span><span class="tile">104</span>
+          <span class="outcome rust"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="8"/><path d="m7 7 6 6m0-6-6 6"/></svg> Missing</span>
+        </div>
+        <div class="lane">
+          <span class="lane-name">Repaired</span><span class="tile">101</span><span class="tile cursor">102</span><span class="boundary" aria-hidden="true"></span><span class="tile restored" aria-label="Row 103 restored">103</span><span class="tile">104</span>
+          <span class="outcome teal"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="8"/><path d="m6 10 3 3 5-6"/></svg> Restored</span>
+        </div>
+      </div>
+      <p class="replay-status" id="replay-status" role="status">At the page boundary, only the repaired cursor keeps row 103.</p>
+      <details class="predicate"><summary>Compare SQL</summary><div class="predicate-grid"><div><strong>Before</strong><code>timestamp &gt; cursor.timestamp</code></div><div><strong>After</strong><code>timestamp &gt; cursor.timestamp OR (timestamp = cursor.timestamp AND id &gt; cursor.id)</code></div></div><p>Continuation conditions for this ascending timestamp, ascending ID example.</p></details>
+    </section>
+
+    <section id="timeline" class="panel section" aria-labelledby="timeline-title">
+      <header class="section-head"><div><h2 id="timeline-title">Cycle timeline</h2></div><span class="legend"><i></i> Original failures</span></header>
+      <p class="intro">Each bar is the original exporter’s failure count in one logged synthetic sweep. Select a cycle to inspect it.</p>
+      <p id="timeline-placeholder" class="notice">Timeline available after run verification.</p>
+      <div id="timeline-data" hidden>
+        <div class="chart" id="chart" role="group" aria-label="Cycle bars. Use left and right arrow keys to move between cycles."></div>
+        <div class="axis" aria-hidden="true"><span id="axis-start"></span><span id="axis-end"></span></div>
+        <div class="cycle-header"><h3 id="cycle-heading" aria-live="polite">Cycle details</h3><div class="cycle-nav"><button id="prev" type="button" aria-label="Previous cycle"><svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="m12 5-5 5 5 5" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button id="next" type="button" aria-label="Next cycle"><svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="m8 5 5 5-5 5" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div></div>
+        <dl class="cycle-facts" id="cycle-facts"></dl>
+        <p class="example" id="cycle-example"></p>
+      </div>
+    </section>
+
+    <section id="evidence" class="panel section" aria-labelledby="evidence-title">
+      <header class="section-head"><div><h2 id="evidence-title">Evidence</h2></div><span id="digest-badge" class="pill" hidden>SHA-256 matched</span></header>
+      <p class="intro">Review <a href="https://github.com/labishbardiya/row-103/pull/2">PR #2</a> before merging. The overnight run monitored PR #1. The fresh repair passed a separate SonarQube check after the run.</p>
+      <div class="evidence-grid" id="evidence-data" hidden>
+        <div><h3>Worker handoffs</h3><ol class="records" id="handoffs"></ol><h3 id="checkpoint-title">Workflow checkpoints</h3><ol class="records" id="checkpoints"></ol></div>
+        <div><h3>Monitored PR #1</h3><div id="monitored" class="check-block"></div><h3>Post-run check for PR #2</h3><div id="post-run" class="check-block"></div></div>
+      </div>
+      <nav class="artifacts" aria-label="Run artifacts"><a href="./night-shift.log">Raw JSONL</a><a href="./morning-report.md">Morning report</a><a href="./post-run-verification.json">Verification receipt</a></nav>
+    </section>
+  </main>
+  <footer class="wrap footer"><span>Row 103 <span aria-hidden="true">/</span> Morning report</span><a href="#top">Back to top</a></footer>
+</body>
+</html>

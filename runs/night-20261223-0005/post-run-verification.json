@@ -1,0 +1,67 @@
+{
+  "verifiedAt": "2026-12-23T06:32:56.837988+00:00",
+  "run": "night-20261223-0005",
+  "base": "e21f29081449869274ea27caf1aa763119d48d6e",
+  "exporterSHA256": "2aefefac84ef05956cfd96a17f03b086bc1facc1c608cb36a74befbf5af2f809",
+  "runLogSHA256": "15f2831d87d7369bc111edc496d57a525a345978a831ec33b76af074c4460131",
+  "initialSonar": {
+    "id": 158361230412,
+    "name": "SonarCloud Code Analysis",
+    "head_sha": "ee17a02dee87c9e2933d8bfc14adc57c7a17ee34",
+    "conclusion": "success",
+    "html_url": "https://github.com/labishbardiya/row-103/runs/158361230412"
+  },
+  "initialCI": "failed: regression test assumed the live exporter was broken",
+  "followup": "Tirion isolated the original fault in a test fixture. Exporter unchanged.",
+  "reviewGate": {
+    "ok": true,
+    "checks": {
+      "prSonar": {
+        "ok": true,
+        "kind": "sonar",
+        "reason": "passed",
+        "expectedSha": "35eab7c2c7588fb577188e3e549e93269b24eff2",
+        "sha": "35eab7c2c7588fb577188e3e549e93269b24eff2",
+        "checkId": 158361792728,
+        "conclusion": "success",
+        "checkUrl": "https://github.com/labishbardiya/row-103/runs/158361792728",
+        "analysisUrl": "https://sonarcloud.io/dashboard?id=labishbardiya_row-103&pullRequest=2"
+      },
+      "mainSonar": {
+        "ok": true,
+        "kind": "sonar",
+        "reason": "passed",
+        "expectedSha": "77fce82d7232424e95e7e5b053bf921a643d951d",
+        "sha": "77fce82d7232424e95e7e5b053bf921a643d951d",
+        "checkId": 157901881053,
+        "conclusion": "success",
+        "checkUrl": "https://github.com/labishbardiya/row-103/runs/157901881053",
+        "analysisUrl": "https://sonarcloud.io/dashboard?id=labishbardiya_row-103&branch=main"
+      },
+      "mainHarness": {
+        "ok": true,
+        "kind": "Row 103 harness",
+        "reason": "passed",
+        "expectedSha": "77fce82d7232424e95e7e5b053bf921a643d951d",
+        "sha": "77fce82d7232424e95e7e5b053bf921a643d951d",
+        "checkId": 157901621265,
+        "conclusion": "success",
+        "checkUrl": "https://github.com/labishbardiya/row-103/actions/runs/51131064248/job/157901621265",
+        "analysisUrl": null
+      },
+      "prCandidate": {
+        "ok": true,
+        "kind": "Row 103 candidate",
+        "reason": "passed",
+        "expectedSha": "35eab7c2c7588fb577188e3e549e93269b24eff2",
+        "sha": "35eab7c2c7588fb577188e3e549e93269b24eff2",
+        "checkId": 158361509367,
+        "conclusion": "success",
+        "checkUrl": "https://github.com/labishbardiya/row-103/actions/runs/51266720539/job/158361509367",
+        "analysisUrl": null
+      }
+    },
+    "reason": "passed",
+    "nextAction": "Ready for manual review; no changes made."
+  }
+}

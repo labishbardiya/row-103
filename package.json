@@ -5,7 +5,9 @@
   "engines": { "node": ">=24" },
   "scripts": {
     "test": "node --test",
-    "probe": "node replay.mjs"
+    "probe": "node replay.mjs",
+    "reproduce": "node reproduce.mjs",
+    "dashboard": "node dashboard-server.mjs"
   },
   "dependencies": {
     "@future-agi/omega-core": "1.9.0"

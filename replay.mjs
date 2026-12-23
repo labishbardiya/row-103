@@ -30,9 +30,15 @@ export function replay(createExporter, records, options) {
   const maxPages = expected.length + 1; // at most one nonempty page per row, plus EOF
   let cursor = null;
   let loop = null;
+  let invalidPage = false;
   try {
     for (let i = 0; i < maxPages; i++) {
       const { rows, nextCursor } = exporter.page({ ...options, cursor });
+      const last = rows.at(-1);
+      if (rows.length > options.pageSize || (nextCursor !== null &&
+          (!last || nextCursor.timestamp !== last.timestamp || nextCursor.id !== last.id))) {
+        invalidPage = true;
+      }
       pages.push(rows.map(row => row.id));
       cursor = nextCursor;
       if (cursor === null) break;
@@ -70,7 +76,7 @@ export function replay(createExporter, records, options) {
     }
   }
   const missing = expected.filter(id => !seen.has(id));
-  const ok = !missing.length && !duplicates.size && !unexpected.size && !misordered && !loop;
+  const ok = !missing.length && !duplicates.size && !unexpected.size && !misordered && !loop && !invalidPage;
   return { ok, expected, actual, pages, missing, duplicates: [...duplicates],
     unexpected: [...unexpected], misordered, loop };
 }
@@ -138,6 +144,19 @@ export function runProbe(createExporter = baseline) {
   const witness = findSmallestWitness(createExporter);
   return { ok: failures.length === 0 && witness === null, cases: matrix.length,
     failures, witness, noTieControl: { ok: control.every(result => result.ok), cases: control.length } };
+}
+
+// Translate only a known historical case into trusted inputs; the candidate's
+// replay output contributes no records, cursor values, or free-form text.
+export function historicalCase(failure) {
+  const scenarios = { 'shuffled-ties': [FIXTURE, 'night'], 'filtered-tenant': [MIXED, 'night'],
+    empty: [MIXED, 'absent'], 'no-tie-control': [CONTROL, 'night'] };
+  if (!Object.hasOwn(scenarios, failure?.name)) return null;
+  const [records, tenant] = scenarios[failure.name];
+  const { pageSize, timeDirection, idDirection } = failure.options ?? {};
+  if (!DIRECTIONS.includes(timeDirection) || !DIRECTIONS.includes(idDirection) ||
+      !Number.isSafeInteger(pageSize) || pageSize < 1 || pageSize > records.length + 1) return null;
+  return { name: failure.name, records, options: { tenant, pageSize, timeDirection, idDirection } };
 }
 
 async function main(args) {

@@ -1,0 +1,125 @@
+{
+  "ok": true,
+  "decision": "reproduced-exact-historical-edit",
+  "startedAt": "2026-12-23T08:40:09.304Z",
+  "evidenceLinks": {
+    "failed": "https://api.github.com/repos/labishbardiya/row-103/check-runs/157892825717",
+    "passed": "https://api.github.com/repos/labishbardiya/row-103/check-runs/157895120365",
+    "issues": "https://sonarcloud.io/api/issues/search?componentKeys=labishbardiya_row-103&resolved=true&rules=javascript:S4036"
+  },
+  "historicalOnly": true,
+  "newSonarGate": false,
+  "reproduction": "exact-source-match-only-not-executed",
+  "phases": [
+    {
+      "name": "read",
+      "startedAt": "2026-12-23T08:40:09.325Z",
+      "completedAt": "2026-12-23T08:40:09.656Z"
+    },
+    {
+      "name": "fix",
+      "startedAt": "2026-12-23T08:40:09.657Z",
+      "completedAt": "2026-12-23T08:40:30.618Z"
+    },
+    {
+      "name": "verify",
+      "startedAt": "2026-12-23T08:40:30.619Z",
+      "completedAt": "2026-12-23T08:40:30.619Z"
+    },
+    {
+      "name": "retry_fix",
+      "startedAt": "2026-12-23T08:40:30.620Z",
+      "completedAt": "2026-12-23T08:40:52.855Z"
+    },
+    {
+      "name": "retry_verify",
+      "startedAt": "2026-12-23T08:40:52.855Z",
+      "completedAt": "2026-12-23T08:40:52.855Z"
+    }
+  ],
+  "attempts": [
+    {
+      "outcome": "candidate-differs-from-reference",
+      "hash": "36d454011a5d0158b60b8069a34c663eacfc46b3920907157d9b6392e735c832",
+      "runtime": {
+        "modelSteps": 4,
+        "provider": "openai-codex",
+        "model": "gpt-6.1-sol"
+      }
+    },
+    {
+      "outcome": "reproduced-exact-historical-edit",
+      "hash": "69022c68eb19b215fd7b48746b07658c4835cd4392af84fade82a18833d6b36e",
+      "runtime": {
+        "modelSteps": 3,
+        "provider": "openai-codex",
+        "model": "gpt-6.1-sol"
+      }
+    }
+  ],
+  "evidence": {
+    "failed": {
+      "id": 157892825717,
+      "revision": "ef35a848d9887aedcfc42294b2359d9963957cec",
+      "conclusion": "failure",
+      "startedAt": "2026-12-22T17:52:34.000Z",
+      "completedAt": "2026-12-22T17:52:50.000Z"
+    },
+    "historicalPass": {
+      "id": 157895120365,
+      "revision": "485dd3e005d93b339b57443c352a8acbd134af13",
+      "conclusion": "success",
+      "startedAt": "2026-12-22T17:55:34.000Z",
+      "completedAt": "2026-12-22T17:55:51.000Z"
+    },
+    "app": {
+      "id": 12526,
+      "slug": "sonarqubecloud"
+    },
+    "issue": {
+      "key": "AaKe4nCfm3RfJBFW-ty9",
+      "rule": "javascript:S4036",
+      "component": "labishbardiya_row-103:shift-local.mjs",
+      "file": "shift-local.mjs",
+      "line": 42,
+      "resolution": "FIXED"
+    },
+    "correlation": "Pinned check revisions and Sonar project/rule/source line; not an issue-to-check API join."
+  },
+  "hashes": {
+    "original": "fc5fd4a095771c14620ad289df7508dd0cb88e65f646e3b75db27c60621eab49",
+    "reference": "69022c68eb19b215fd7b48746b07658c4835cd4392af84fade82a18833d6b36e",
+    "evidenceJson": {
+      "failed": "a5d3c82ecae6f70178662d34350f2bb993fa7f65811d937a7c8cedc926e8e3f9",
+      "passed": "89af10a4796fa3f0c351f3cbcf2aeee7bebdbf25fcf0d6b4a02fce77bd4d5089",
+      "issues": "2b558cc2641d15b31622ef732fb5b6bb8e093dfae2dd2c738e915f1f3be57d36"
+    },
+    "candidate": "69022c68eb19b215fd7b48746b07658c4835cd4392af84fade82a18833d6b36e"
+  },
+  "firstAttempt": {
+    "outcome": "candidate-differs-from-reference",
+    "hash": "36d454011a5d0158b60b8069a34c663eacfc46b3920907157d9b6392e735c832",
+    "runtime": {
+      "modelSteps": 4,
+      "provider": "openai-codex",
+      "model": "gpt-6.1-sol"
+    }
+  },
+  "finalAttempt": {
+    "outcome": "reproduced-exact-historical-edit",
+    "hash": "69022c68eb19b215fd7b48746b07658c4835cd4392af84fade82a18833d6b36e",
+    "runtime": {
+      "modelSteps": 3,
+      "provider": "openai-codex",
+      "model": "gpt-6.1-sol"
+    }
+  },
+  "runtime": {
+    "modelSteps": 3,
+    "provider": "openai-codex",
+    "model": "gpt-6.1-sol"
+  },
+  "completedAt": "2026-12-23T08:40:52.856Z",
+  "elapsedMs": 43552,
+  "nextAction": "No promotion or new gate claim. A new PR requires its own Sonar check."
+}
