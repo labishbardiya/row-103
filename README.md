@@ -1,5 +1,9 @@
 # Night Shift — Row 103
 
+[**Watch the 2:59 Night Shift demo**](https://youtu.be/-m45XVIwc3c) · [Tirion build log](runs/dashboard-tirion-edits.jsonl) · [Crash recovery](https://youtu.be/-m45XVIwc3c?t=121) · [SonarQube on main](https://sonarcloud.io/summary/overall?id=labishbardiya_row-103&branch=main)
+
+**Overnight result** — In [6 hours and 10 minutes](runs/night-20261223-0005/night-shift.log), the original exporter failed 1,356 of 3,700 synthetic SQLite cases. The monitored repair passed all 3,700. The [morning report](runs/night-20261223-0005/morning-report.md) separates that result from the fresh repair and lists what still needed review.
+
 **Try it: https://row-103.vercel.app/** — scan a public GitHub file, inspect the proposed diff, or play the synthetic export replay without signing in.
 
 An export can report success while silently skipping records. Timestamps are not unique: batch inserts, transaction timestamps, and limited clock precision can give different rows the same value. In the local fixture, rows 102 and 103 tie; resuming by timestamp alone returns `101 102 | 104`. Ordering **and continuing** by timestamp plus unique ID returns `101 102 | 103 104`. Verification checks page boundaries, not just final counts.
@@ -110,8 +114,8 @@ Historical invocations: `node nightwatch.mjs fresh-smoke-id --smoke` or `node ni
 
 ## Tools and authorship disclosure
 
-**Sonar Tirion implemented the product changes. Codex and subagents directed tasks, reviewed, tested and handled release.** Future AGI Omega orchestrates workflows, checkpoints and verification tools; local Qwen via Ollama investigates/reviews, and SonarQube Cloud supplies the separate static-analysis gate. **o11 Launch Video Kit** was used for the opening clip. No generated production data was used.
+**Sonar Tirion implemented the product changes. Codex and subagents directed tasks, reviewed, tested and handled release.** Future AGI Omega orchestrates workflows, checkpoints and verification tools; local Qwen via Ollama investigates/reviews, and SonarQube Cloud supplies the separate static-analysis gate. Demo production used o11, HyperFrames and ElevenLabs narration. The video includes a replay of timestamped Tirion edits, a condensed recovery recording and illustrated Telegram messages. No generated production data was used.
 
-Existing edit trails: [Tirion](runs/tirion-edits.jsonl) · [hosted](runs/hosted-tirion-edits.jsonl) · [dashboard](runs/dashboard-tirion-edits.jsonl) · [live](runs/live-tirion-edits.jsonl) · [NightWatch](runs/nightwatch-tirion-edits.jsonl). Release edit trail: `runs/release-tirion-edits.jsonl` (pending integration in this checkout).
+Existing edit trails: [Tirion](runs/tirion-edits.jsonl) · [hosted](runs/hosted-tirion-edits.jsonl) · [dashboard](runs/dashboard-tirion-edits.jsonl) · [live](runs/live-tirion-edits.jsonl) · [NightWatch](runs/nightwatch-tirion-edits.jsonl). Release edit trail: [release edits](runs/release-tirion-edits.jsonl).
 
 MIT License.
