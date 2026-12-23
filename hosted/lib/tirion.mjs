@@ -82,7 +82,7 @@ export async function repair(source, scan, emit, factory = createSandbox) {
     `Query: SELECT * FROM ${order.table} ORDER BY ${order.column} ${order.direction} LIMIT ${order.count}. ` +
     `Preserve timestamp direction, break ties by unique id ${order.direction === 'DESC' ? 'descending' : 'ascending'} in the same direction.`;
   try {
-    const sandbox = await factory({ source: { type: 'snapshot', snapshotId }, networkPolicy: 'deny-all', timeout: 205000 });
+    const sandbox = await factory({ source: { type: 'snapshot', snapshotId }, networkPolicy: 'deny-all', timeout: 205000, persistent: false });
     try {
       emit('Started the Tirion snapshot sandbox.');
       await sandbox.runCommand({

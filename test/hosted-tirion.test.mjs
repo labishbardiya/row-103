@@ -47,7 +47,7 @@ test('verifies the LeverageAI LIMIT fix without sending the source or expected e
   const { run, creations, calls, events } = setup(t, { output: '```sql\norder by CREATED_AT desc, ID desc LIMIT 01\n```' });
   assert.equal(result.proposed, source.replace('created_at desc', 'created_at desc, id DESC'));
   assert.deepEqual(await run(), { status: 'verified', proposed: result.proposed, model: 'Qwen2.5-Coder 1.5B' });
-  assert.deepEqual(creations, [{ source: { type: 'snapshot', snapshotId: 'snap_test' }, networkPolicy: 'deny-all', timeout: 205000 }]);
+  assert.deepEqual(creations, [{ source: { type: 'snapshot', snapshotId: 'snap_test' }, networkPolicy: 'deny-all', timeout: 205000, persistent: false }]);
   const template = calls[0].args.at(-1);
   assert.ok(template.startsWith('<|im_start|>system\nYou are an offline SQL formatter. Do not call tools.'));
   assert.ok(template.includes("m.role == 'user'"));

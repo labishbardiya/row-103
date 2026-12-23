@@ -40,7 +40,7 @@ function scanInThread(scanner, source) {
 async function scanInSandbox(scanner, source) {
   const script = await readFile(scanner);
   const { Sandbox } = await import('@vercel/sandbox');
-  const sandbox = await Sandbox.create({ runtime: 'node24', networkPolicy: 'deny-all', timeout: 30_000 });
+  const sandbox = await Sandbox.create({ runtime: 'node24', networkPolicy: 'deny-all', timeout: 30_000, persistent: false });
   try {
     await sandbox.writeFiles([
       { path: 'scan.mjs', content: script },
