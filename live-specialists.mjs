@@ -14,7 +14,7 @@ const ROLES = {
   },
   review: {
     name: 'reviewer',
-    instructions: 'Pick one mixed-direction cursor regression to prioritize, with timestamp direction first and ID direction second; the verifier still runs every check.',
+    instructions: 'Pick one mixed-direction cursor regression to prioritize, with timestamp direction first and ID direction second; the verifier still runs every check. If mixed failures are provided, prefer the direction with more failures.',
     choices: {
       'asc/desc': 'Prioritize the ascending timestamp, descending ID regression check.',
       'desc/asc': 'Prioritize the descending timestamp, ascending ID regression check.',
@@ -22,10 +22,30 @@ const ROLES = {
   },
 };
 
-export async function consult(role, metrics, emit) {
+export function mixedFailures(failures) {
+  const counts = { 'asc/desc': 0, 'desc/asc': 0 };
+  for (const { options } of failures) {
+    const key = options?.timeDirection + '/' + options?.idDirection;
+    if (Object.hasOwn(counts, key)) counts[key]++;
+  }
+  return counts;
+}
+
+function directionCounts(metrics) {
+  const counts = {};
+  for (const key of Object.keys(ROLES.review.choices)) {
+    const value = metrics.mixed[key];
+    if (!Number.isSafeInteger(value) || value < 0 || value > metrics.failures) throw new RangeError('invalid direction count');
+    counts[key] = value;
+  }
+  return counts;
+}
+
+export async function consult(role, metrics, emit, onChoice = () => {}) {
   if (role !== 'investigate' && role !== 'review') throw new TypeError('invalid specialist role');
   const { name, instructions, choices } = ROLES[role];
   let guidance = null;
+  let selected = null;
   let timer;
   try {
     const totals = {};
@@ -36,6 +56,7 @@ export async function consult(role, metrics, emit) {
       totals[key] = rounded;
     }
 
+    if (role === 'review' && metrics.mixed) totals.mixed = directionCounts(metrics);
     const specialist = agent({ name, model: MODEL, tools: [], instructions:
       `${instructions} Reply with exactly ${Object.keys(choices).join(' or ')} and no other text.` });
     const workflow = defineWorkflow({ name: `cursor-${role}`, steps: [inputStep(),
@@ -60,12 +81,16 @@ export async function consult(role, metrics, emit) {
       const text = Array.isArray(content) && content.length === 1 && content[0]?.type === 'text'
         ? content[0].text : content;
       const choice = typeof text === 'string' ? text.trim() : null;
-      if (Object.hasOwn(choices, choice)) guidance = choices[choice];
+      if (Object.hasOwn(choices, choice)) selected = choice;
     }
   } catch {
     // The deterministic verifier does not depend on the specialist.
   } finally {
     clearTimeout(timer);
+  }
+  if (selected) {
+    guidance = choices[selected];
+    onChoice(selected);
   }
   emit(`${role} (${name}): ${guidance ?? 'unavailable; continue without specialist guidance.'}`);
   return guidance;

@@ -9,6 +9,8 @@
   <script type="module" src="./app.js"></script>
   <link rel="stylesheet" href="./workspace.css">
   <script type="module" src="./workspace.js"></script>
+  <link rel="stylesheet" href="./lab.css">
+  <script type="module" src="./lab.js"></script>
 </head>
 <body>
   <a class="skip" href="#scan">Skip to scanner</a>
@@ -142,6 +144,7 @@
  <a href="#analytics"><svg class="ico" aria-hidden="true"><use href="#i-chart-no-axes-column"/></svg><span>Analytics</span></a>
  <a href="#cycles"><svg class="ico" aria-hidden="true"><use href="#i-history"/></svg><span>Cycle history</span><b>37</b></a>
  <h3>Workspace</h3>
+ <a href="#break"><svg class="ico" aria-hidden="true"><use href="#i-shield-check"/></svg><span>Break Row 103</span></a>
  <a href="#scan"><svg class="ico" aria-hidden="true"><use href="#i-folder-git-2"/></svg><span>GitHub scan</span></a>
  <a href="#replay"><svg class="ico" aria-hidden="true"><use href="#i-panels-top-left"/></svg><span>Export replay</span></a>
  <a href="https://github.com/labishbardiya/LeverageAI/pull/6"><svg class="ico" aria-hidden="true"><use href="#i-git-pull-request"/></svg><span>Draft PR</span><b>#6</b></a>
@@ -177,13 +180,13 @@
 <main class="wrap">
  <section id="overview">
   <div class="titlebar"><div><h1>Morning dashboard</h1><p>Overnight export verification for 23 Dec 2026 using synthetic SQLite data.</p></div>
-  <div><a href="#scan">New scan</a><a href="#replay">Replay export</a></div></div>
+  <div><a href="#break">Try to break Row 103</a><a href="#scan">New scan</a></div></div>
   <div class="numbers">
 <article><div><svg class="ico" aria-hidden="true"><use href="#i-database"/></svg><small>SQLite</small></div><strong>3,700</strong><h3>Test cases</h3><p>100 per cycle</p></article>
 <article><div><svg class="ico" aria-hidden="true"><use href="#i-repeat-2"/></svg><small>100%</small></div><strong>37 / 37</strong><h3>Cycles</h3><p>All completed</p></article>
 <article><div><svg class="ico" aria-hidden="true"><use href="#i-triangle-alert"/></svg><small>36.6%</small></div><strong>1,356</strong><h3>Original</h3><p>Failed cases</p></article>
 <article><div><svg class="ico" aria-hidden="true"><use href="#i-circle-check"/></svg><small>0%</small></div><strong>0</strong><h3>Repaired</h3><p>Failed cases</p></article>
-<article><div><svg class="ico" aria-hidden="true"><use href="#i-shield-check"/></svg><small>100%</small></div><strong>37</strong><h3>Gate passes</h3><p>Sonar checks</p></article>
+<article><div><svg class="ico" aria-hidden="true"><use href="#i-shield-check"/></svg><small>100%</small></div><strong>37</strong><h3>Gate rechecks</h3><p>Same PR revision</p></article>
 <article><div><svg class="ico" aria-hidden="true"><use href="#i-clock-3"/></svg><small>Night</small></div><strong>6h 10m</strong><h3>Run time</h3><p>Unattended</p></article>
 
   </div>
@@ -368,7 +371,7 @@
         </div>
         <a href="https://github.com/labishbardiya/LeverageAI/pull/6">Review draft PR #6</a>
       </div>
-      <p class="intro"><code>night-20261223-0005</code> · 6h 10m of synthetic SQLite tests on the sample exporter. The LeverageAI scan and browser replay are separate.</p>
+      <p class="intro"><code>night-20261223-0005</code> · 6h 10m of scheduled monitoring on the sample exporter. The LeverageAI scan and browser replay are separate.</p>
       <dl class="report-stats">
         <div><dt>Cycles completed</dt><dd>37 / 37</dd></div>
         <div><dt>Baseline failures</dt><dd>1,356 / 3,700</dd></div>
@@ -379,6 +382,24 @@
         <a href="https://github.com/labishbardiya/row-103/blob/9fc0db5897621f258cdcbec17780bbdd20b4ba1f/runs/night-20261223-0005/morning-report.md">Pinned morning report</a>
         <a href="https://github.com/labishbardiya/row-103/blob/9fc0db5897621f258cdcbec17780bbdd20b4ba1f/runs/night-20261223-0005/night-shift.log">Pinned structured log</a>
       </div>
+      <section class="work-audit" id="decisions" aria-labelledby="audit-title">
+        <h3 id="audit-title">Where did the agents make a decision?</h3>
+        <p>One 22-second worker run overlapped the first of 37 scheduled checks. The rest of the night was monitoring and waiting between checks.</p>
+        <div class="lab-grid">
+          <article><h4>01 · Diagnose</h4><p>Page one was correct. The investigator traced the skip to a missing ID comparison when timestamps tie.</p><a href="https://github.com/labishbardiya/row-103/blob/cd52cef12c2e7b7fd8349c0a3cf9400149e69509/runs/night-20261223-0005/night-shift.log#L9-L20">Read the model response</a></article>
+          <article><h4>02 · Repair and challenge</h4><p>Tirion produced one repair. The reviewer chose descending time and ascending IDs as its priority. The verifier required a separate SonarQube check.</p><a href="https://github.com/labishbardiya/row-103/blob/cd52cef12c2e7b7fd8349c0a3cf9400149e69509/runs/night-20261223-0005/night-shift.log#L25-L36">Inspect the handoffs</a></article>
+          <article><h4>03 · Monitor</h4><p>Every ten minutes NightWatch checked the same PR gate and ran 100 fresh synthetic cases. The gate stayed green, so failed-gate triage never ran.</p><a href="https://github.com/labishbardiya/row-103/blob/cd52cef12c2e7b7fd8349c0a3cf9400149e69509/runs/night-20261223-0005/night-shift.log#L220-L225">Inspect cycle 37</a></article>
+        </div>
+        <details><summary>See the timing breakdown</summary><p>Cycle windows totaled 8m 35s. Counting the worker overlap once gives 8m 43s inside recorded windows and about 6h 1m 17s outside them. These are elapsed intervals, including network requests. Model inference time was not measured separately. Run <code>npm run reproduce</code> to check the arithmetic.</p></details>
+        <h4>Would the reviewer change its mind?</h4>
+        <p>In a separate local Omega experiment, we broke each ID direction in turn. Both versions failed 10 of 92 tests. Given the failure counts by direction, the reviewer switched which check ran first.</p>
+        <div class="lab-grid">
+          <article><h4>Descending IDs broken</h4><p>Descending first · 329 of 429 missing</p><strong>Rejected</strong></article>
+          <article><h4>Ascending IDs broken</h4><p>Ascending first · 329 of 429 missing</p><strong>Rejected</strong></article>
+          <article><h4>Healthy control</h4><p>Reviewer skipped · 0 missing</p><strong>Passed</strong></article>
+        </div>
+        <p>Both directions always run. SQLite results decide the verdict. <a href="https://github.com/labishbardiya/row-103/blob/main/runs/reviewer-drill.jsonl">Compare the three traces</a></p>
+      </section>
       <h3 class="review-heading">What broke outside the overnight run</h3>
       <div class="report-notes">
         <div id="proof">
@@ -406,6 +427,21 @@
         </div>
       </div>
     </section>
+  <section id="break" aria-labelledby="lab-title">
+    <h2 id="lab-title">Try to break Row 103</h2>
+    <div class="lab-switch" role="group" aria-label="Choose an experiment">
+      <button type="button" aria-controls="lab-data" aria-pressed="true">Stress test</button>
+      <button type="button" aria-controls="lab-worker" aria-pressed="false">Crash recovery</button>
+      <button type="button" aria-controls="lab-evidence" aria-pressed="false">Run evidence</button>
+    </div>
+    <div id="lab-data">
+      <div id="lab-model"></div>
+      <p class="lab-context">What does a green check cover? The <a href="https://github.com/labishbardiya/row-103/runs/158818115832">SonarQube project check</a> passed on 3fcc88a. The <a href="https://github.com/labishbardiya/row-103/blob/3fcc88a0834caa36f684829e6e5fc76e1a9305f5/test/repair-challenge.test.mjs">SQLite test on that commit</a> deliberately runs a partial fix and proves it drops ID 101 in descending order.</p>
+    </div>
+    <div id="lab-worker" hidden></div>
+    <div id="lab-evidence" hidden></div>
+    <p class="lab-context"><a href="#decisions">Which decisions did the agents make overnight?</a></p>
+  </section>
   <dialog id="preferences"><form method="dialog"><button class="secondary">Close</button></form><h2>Settings</h2><label><input type="checkbox" id="night"> Dark theme</label><label><input type="checkbox" id="compact"> Compact cycle history</label></dialog></main>
 
   <footer class="wrap foot"><span>Row 103 · SQL pagination review</span><a href="#report">Back to the overnight report</a></footer>
