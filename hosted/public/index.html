@@ -11,7 +11,17 @@
 <body>
   <a class="skip" href="#scan">Skip to scanner</a>
   <header class="mast wrap">
-    <a class="brand" href="/" aria-label="Row 103 home"><span class="brand-mark" aria-hidden="true"></span> Row 103</a>
+    <a class="brand" href="/" aria-label="Row 103 home">
+      <svg class="brand-mark" viewBox="0 0 40 34" width="40" height="34" aria-hidden="true" focusable="false">
+        <path fill="currentColor" fill-rule="evenodd" d="M2 1h26l10 10v22H2V1Zm5 6h4v4H7V7Zm0 8h4v4H7v-4Zm0 8h4v4H7v-4Zm9-16h10v3H16V7Zm0 8h16v3H16v-3Zm0 8h12v3H16v-3Z"/>
+        <path fill="var(--cobalt)" d="M29 1v9h9z"/>
+      </svg><span>Row 103<small>Export diagnostics</small></span>
+    </a>
+    <nav class="mast-nav" aria-label="Workspace">
+      <a href="#scan"><span aria-hidden="true">01</span> Scan</a>
+      <a href="#replay"><span aria-hidden="true">02</span> Replay</a>
+      <a href="#report"><span aria-hidden="true">03</span> Report</a>
+    </nav>
     <div class="account">
       <span id="auth-state" role="status">Checking GitHub sign-in…</span>
       <a id="sign-in" href="/api/auth?action=login" hidden>Sign in with GitHub</a>
@@ -21,41 +31,16 @@
   </header>
 
   <main class="wrap">
-    <section class="hero" aria-labelledby="title">
-      <div>
-        <p class="kicker">ROW 103 / SQL PAGINATION</p>
-        <h1 id="title">Find the rows your export skips.</h1>
-        <p class="lede">Inspect SQL in a GitHub file and simulate what happens when rows tie at a page boundary. Your source is never executed.</p>
-      </div>
-      <svg class="dawn" viewBox="0 0 320 205" aria-hidden="true" focusable="false">
-        <defs>
-          <linearGradient id="sun" x2="0" y2="1" gradientUnits="objectBoundingBox">
-            <stop stop-color="#ffe3ad"/><stop offset="1" stop-color="#f57537"/>
-          </linearGradient>
-        </defs>
-        <g fill="none" stroke="#e9a580" opacity=".5">
-          <path d="M88 100a72 72 0 0 1 144 0M76 100a84 84 0 0 1 168 0M64 100a96 96 0 0 1 192 0"/>
-          <path d="M11 100h298M35 92h18m214 0h18M45 84h15m200 0h15"/>
-        </g>
-        <path d="M101 100a59 59 0 0 1 118 0Z" fill="url(#sun)"/>
-        <g stroke="#adbbc2" fill="#1b3143">
-          <rect x="23" y="112" width="128" height="72" rx="7"/>
-          <rect x="169" y="112" width="128" height="72" rx="7"/>
-        </g>
-        <path d="M160 109v80" stroke="#ffc095" stroke-dasharray="3 5"/>
-        <g fill="none" stroke="#d7e4dd" stroke-width="3" stroke-linecap="round">
-          <path d="M38 131h10m12 0h63m-85 16h10m12 0h63m-85 16h10m12 0h45M184 147h10m12 0h63m-85 16h10m12 0h53"/>
-        </g>
-        <rect x="179" y="121" width="102" height="17" rx="3" fill="#ffc095" fill-opacity=".09" stroke="#ffc095" stroke-dasharray="4 3"/>
-        <path d="M185 130h8m13 0h48" stroke="#ffc095" stroke-width="2" stroke-linecap="round"/>
-      </svg>
-    </section>
-
-    <div class="workspace">
-      <section class="panel scan" id="scan" aria-labelledby="scan-title">
-        <p class="kicker">01 / TARGET</p>
+    <div class="workspace" id="workspace">
+      <section class="scan" id="scan" aria-labelledby="scan-title">
+        <div class="scan-intro">
+          <p class="kicker">01 / SQL pagination scanner</p>
+          <h1 id="title">Find the rows your export skips.</h1>
+          <p class="lede">An export can finish successfully and still miss records tied at a page boundary.</p>
+        </div>
         <h2 id="scan-title">Scan a GitHub file</h2>
-        <p class="intro">Scan a public repository’s default branch without signing in. The pinned LeverageAI example allows one read-only live Tirion repair per minute per function instance. During that cooldown, accepted scans show a static preview. All other live repairs require a signed-in repository owner.</p>
+        <p class="intro scan-scope">Inspect SQL as text. Your source is never executed.</p>
+        <p id="active-target" class="active-target" hidden><strong id="active-repo"></strong><code id="active-path"></code></p>
         <form id="scan-form">
           <fieldset id="target-fields">
             <legend class="sr-only">GitHub scan target</legend>
@@ -74,66 +59,163 @@
             <button id="change-target" class="secondary" type="button" hidden>Change target</button>
           </div>
         </form>
+        <section id="recovery" hidden aria-label="Recover draft">
+          <p id="recovery-note" role="status"></p>
+          <button id="recover" class="secondary" type="button">Find existing draft (read-only)</button>
+          <p class="hint">Looks up the exact approved file and change. Never creates or updates a branch or pull request.</p>
+        </section>
         <p id="target-note" class="hint" hidden>Target pinned to keep the scan and draft review in sync. Changing it clears this review and stops any automatic checks.</p>
+        <details class="scan-policy">
+          <summary>Scan access and live repair limits</summary>
+          <p class="hint">Scan a public repository’s default branch without signing in. The pinned LeverageAI example allows one read-only live Tirion repair per minute per function instance. During that cooldown, accepted scans show a static preview. All other live repairs require a signed-in repository owner.</p>
+        </details>
       </section>
 
-      <section class="panel evidence" aria-labelledby="evidence-title">
+      <section class="evidence" id="scan-output" aria-labelledby="evidence-title" hidden>
         <div class="section-head">
-          <div><p class="kicker">02 / EVIDENCE</p><h2 id="evidence-title">Live event trail</h2></div>
+          <div><p class="kicker">01 / Current scan</p><h2 id="evidence-title" tabindex="-1">Scan results</h2></div>
           <p id="scan-state" class="badge" role="status">Ready</p>
         </div>
         <p id="idle" class="intro">Run a scan to see progress, line findings, and how the proposed change behaves on synthetic ties.</p>
-        <ol id="events" class="trail" role="log" aria-label="Scan events" aria-relevant="additions" hidden></ol>
         <p id="scan-error" class="error" role="alert" hidden></p>
         <div id="result" class="result" hidden>
-          <div class="section-head"><h3>Scan evidence</h3><span id="kind" class="badge" hidden></span></div>
+          <div class="section-head"><h3 id="verdict"></h3><span id="kind" class="badge" hidden></span></div>
           <p id="summary"></p>
           <dl class="metrics" id="metrics" aria-label="Synthetic failing cases" hidden>
-            <div><dt>Before</dt><dd id="before"></dd></div>
+            <div><dt>Failures before</dt><dd id="before"></dd></div>
             <div><dt id="after-label">With proposal</dt><dd id="after"></dd></div>
           </dl>
-          <p id="scope" class="hint">Synthetic tie cases only. This is not a count of production rows or a live database test.</p>
-          <dl class="source-meta">
-            <div><dt>Repository</dt><dd><a id="repo-link"></a></dd></div>
-            <div><dt>File</dt><dd><a id="file-link"></a></dd></div>
-            <div><dt>Branch</dt><dd id="branch"></dd></div>
-            <div><dt>Base SHA</dt><dd><a id="commit-link"><code id="base"></code></a></dd></div>
-            <div id="worker-row" hidden><dt>Worker</dt><dd id="worker"></dd></div>
-            <div><dt>Repair status</dt><dd id="repair-status"></dd></div>
-            <div id="repair-model-row" hidden><dt>Repair model</dt><dd id="repair-model"></dd></div>
-          </dl>
-          <p id="repair-guidance" class="hint" hidden></p>
-          <h3>Findings</h3>
-          <ul id="findings" class="findings"></ul>
+          <p id="scope" class="hint" hidden></p>
+          <p id="repair-status" class="hint"></p>
+          <p id="schema-status"></p>
+          <p id="challenge-status"></p>
+          <p id="challenge-example" class="hint" hidden></p>
+          <p id="impact-status" class="hint"></p>
+
+          <section id="review" class="review" aria-labelledby="review-title" hidden>
+            <h3 id="review-title">Review the proposed change</h3>
+            <p id="review-note" class="hint"></p>
+            <h4 id="source-diff-title">Changed lines</h4>
+            <div id="source-diff" class="source-diff" role="region" aria-labelledby="source-diff-title" tabindex="0"></div>
+            <p id="publish-unavailable" class="hint">Draft publishing is unavailable for this scan. You can still review the source here.</p>
+            <form id="publish-form" hidden>
+              <label class="confirm"><input id="confirmed" type="checkbox" required> <span>I reviewed the exact change and confirmed the tie order matches the export policy and the ID used to break ties is unique.</span></label>
+              <button id="publish" class="primary" type="submit" disabled>Create GitHub draft PR</button>
+              <p class="hint">Creates a draft against the scanned commit. Row 103 never merges it.</p>
+            </form>
+            <p id="publish-error" class="error" role="alert" hidden></p>
+            <div id="draft" class="draft" hidden>
+              <div class="section-head"><h4><a id="pr-link">Draft pull request</a></h4><button id="recheck" class="secondary" type="button">Recheck now</button></div>
+              <p class="hint">Draft commit: <code id="draft-sha"></code></p>
+              <p id="check-state" role="status"></p>
+              <ul id="check-issues" class="findings" hidden></ul>
+              <a id="check-link" hidden>View GitHub check</a>
+            </div>
+            <details id="source-details">
+              <summary>Compare full source</summary>
+              <div class="source-grid">
+                <div><h4 id="original-title">Original</h4><pre aria-labelledby="original-title" tabindex="0"><code id="original"></code></pre></div>
+                <div><h4 id="proposed-title">Proposed</h4><pre aria-labelledby="proposed-title" tabindex="0"><code id="proposed"></code></pre></div>
+              </div>
+            </details>
+          </section>
+
+          <details id="scan-details">
+            <summary>Findings and scan evidence</summary>
+            <p id="repair-guidance" class="hint" hidden></p>
+            <h4>Findings</h4>
+            <ul id="findings" class="findings"></ul>
+            <h4>Static estimate (separate from the SQLite check)</h4>
+            <p class="hint">Generic reasoning about the pattern, not a run of the app code. Any counts here describe that static model, not the SQLite check.</p>
+            <p id="static-summary"></p>
+            <dl class="source-meta">
+              <div><dt>Repository</dt><dd><a id="repo-link"></a></dd></div>
+              <div><dt>File</dt><dd><a id="file-link"></a></dd></div>
+              <div><dt>Branch</dt><dd id="branch"></dd></div>
+              <div><dt>Base SHA</dt><dd><a id="commit-link"><code id="base"></code></a></dd></div>
+              <div id="worker-row" hidden><dt>Worker</dt><dd id="worker"></dd></div>
+              <div id="repair-model-row" hidden><dt>Repair model</dt><dd id="repair-model"></dd></div>
+            </dl>
+          </details>
         </div>
+        <section class="event-section" aria-labelledby="event-title">
+          <h3 id="event-title">Live event trail</h3>
+          <ol id="events" class="trail" role="log" aria-label="Scan events" aria-relevant="additions" tabindex="0" hidden></ol>
+        </section>
+      </section>
+
+      <section class="replay" id="replay" aria-labelledby="replay-title">
+        <div class="section-head replay-head">
+          <div><p class="kicker">02 / Synthetic replay</p><h2 id="replay-title">The missing records</h2></div>
+          <span class="badge local">In-browser simulation</span>
+        </div>
+        <p class="intro">Walk 429 synthetic records with a modeled page limit and cursor. This independent demonstration is not the target app or its scan result. No GitHub source or database is executed.</p>
+        <form id="replay-form" aria-label="Replay settings">
+          <fieldset class="replay-modes">
+            <legend class="sr-only">Cursor mode</legend>
+            <label><input class="sr-only" type="radio" name="cursor" value="original" checked><span>Original</span></label>
+            <label><input class="sr-only" type="radio" name="cursor" value="repaired"><span>Repaired</span></label>
+          </fieldset>
+          <label class="page-size" for="page-size">Page size
+            <select id="page-size" name="pageSize"><option>25</option><option>50</option><option selected>100</option><option>150</option></select>
+          </label>
+          <button class="text-button" type="reset">Reset replay</button>
+          <details class="replay-options">
+            <summary>Ties and sort directions</summary>
+            <div class="sort-controls">
+              <label for="ties">Timestamps <select id="ties" name="ties"><option value="one">All tied</option><option value="groups">Groups of 17</option><option value="none">No ties</option></select></label>
+              <label for="time-order">Timestamp order <select id="time-order" name="timeOrder"><option value="asc">Ascending</option><option value="desc">Descending</option></select></label>
+              <label for="id-order">ID order <select id="id-order" name="idOrder"><option value="asc">Ascending</option><option value="desc">Descending</option></select></label>
+            </div>
+          </details>
+        </form>
+        <div class="replay-readout" id="replay-readout" role="status" aria-atomic="true">
+          <p><strong id="returned-count">—</strong><span> / 429 returned</span></p>
+          <p class="missing-count"><strong id="missing-count">—</strong> missing</p>
+        </div>
+        <figure class="record-figure">
+          <div class="record-grid" id="record-grid" aria-hidden="true"></div>
+          <figcaption>
+            <span class="legend returned">Returned</span><span class="legend missing">Missing</span>
+            <span class="grid-label">One square per record · in sort order</span>
+          </figcaption>
+        </figure>
+        <p class="cursor-rule" id="cursor-rule"></p>
+        <details class="cursor-audit" id="cursor-audit">
+          <summary>Inspect page boundaries</summary>
+          <p class="hint">Each line shows the IDs returned and the cursor used to resume the walk, or the end of data.</p>
+          <ol class="page-trace" id="page-trace" tabindex="0" aria-label="Synthetic pages and cursors"></ol>
+        </details>
       </section>
     </div>
 
-    <section id="review" class="panel review" aria-labelledby="review-title" hidden>
-      <p class="kicker">03 / REVIEW</p>
-      <h2 id="review-title">Review the proposed change</h2>
-      <p id="review-note" class="intro"></p>
-      <h3 id="source-diff-title">Changed lines</h3>
-      <div id="source-diff" class="source-diff" role="region" aria-labelledby="source-diff-title"></div>
-      <details id="source-details">
-        <summary>Compare full source</summary>
-        <div class="source-grid">
-          <div><h3 id="original-title">Original</h3><pre aria-labelledby="original-title"><code id="original"></code></pre></div>
-          <div><h3 id="proposed-title">Proposed</h3><pre aria-labelledby="proposed-title"><code id="proposed"></code></pre></div>
+    <section class="report" id="report" aria-labelledby="report-title">
+      <div class="section-head report-header">
+        <div><p class="kicker">03 / Historical evidence</p><h2 id="report-title">Overnight verification</h2></div>
+        <span class="badge archive">Archived · 23 Dec 2026</span>
+      </div>
+      <p class="intro"><code>night-20261223-0005</code> · A completed 6h 10m run. These are recorded synthetic SQLite results, separate from the current scan and browser replay.</p>
+      <dl class="report-stats">
+        <div><dt>Cycles completed</dt><dd>37 / 37</dd></div>
+        <div><dt>Baseline failures</dt><dd>1,356 / 3,700</dd></div>
+        <div><dt>Monitored PR #1 failures</dt><dd>0 / 3,700</dd></div>
+      </dl>
+      <div class="report-notes">
+        <div><h3>Run archive</h3><p>No failed gates, blocked validations, or missed slots were recorded.</p>
+          <ul class="evidence-links">
+            <li><a href="https://github.com/labishbardiya/row-103/blob/9fc0db5897621f258cdcbec17780bbdd20b4ba1f/runs/night-20261223-0005/morning-report.md">Pinned morning report</a></li>
+            <li><a href="https://github.com/labishbardiya/row-103/blob/9fc0db5897621f258cdcbec17780bbdd20b4ba1f/runs/night-20261223-0005/night-shift.log">Pinned structured log</a></li>
+          </ul>
         </div>
-      </details>
-      <p id="publish-unavailable" class="hint">Draft publishing is unavailable for this scan. You can still review the source here.</p>
-      <form id="publish-form" hidden>
-        <label class="confirm"><input id="confirmed" type="checkbox" required> <span>I reviewed the exact change and confirmed the tie order matches the export policy and the ID used to break ties is unique.</span></label>
-        <button id="publish" class="primary" type="submit" disabled>Create GitHub draft PR</button>
-        <p class="hint">Creates a draft against the scanned commit. Row 103 never merges it.</p>
-      </form>
-      <p id="publish-error" class="error" role="alert" hidden></p>
-      <div id="draft" class="draft" hidden>
-        <div class="section-head"><h3><a id="pr-link">Draft pull request</a></h3><button id="recheck" class="secondary" type="button">Recheck now</button></div>
-        <p class="hint">Draft commit: <code id="draft-sha"></code></p>
-        <p id="check-state" role="status"></p>
-        <a id="check-link" hidden>View GitHub check</a>
+        <div><h3>Recovery and follow-up</h3><p>A separate interruption drill resumed at verification. Post-run CI and Sonar checks passed after isolating the broken baseline in a fixture.</p>
+          <ul class="evidence-links">
+            <li><a href="https://github.com/labishbardiya/row-103/blob/9fc0db5897621f258cdcbec17780bbdd20b4ba1f/runs/validation-01-interruption.txt">Interruption and resume log</a></li>
+            <li><a href="https://github.com/labishbardiya/row-103/blob/9fc0db5897621f258cdcbec17780bbdd20b4ba1f/runs/night-20261223-0005/post-run-verification.json">Post-run verification</a></li>
+          </ul>
+        </div>
+        <div><h3>LeverageAI follow-up</h3><p>A separate repository and review, not the monitored overnight candidate.</p>
+          <ul class="evidence-links"><li><a href="https://github.com/labishbardiya/LeverageAI/pull/6">LeverageAI PR #6</a></li></ul>
+        </div>
       </div>
     </section>
   </main>

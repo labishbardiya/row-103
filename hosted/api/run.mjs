@@ -1,12 +1,6 @@
 import { session, sameOrigin } from './auth.mjs';
 import { isolatedScan } from '../lib/worker.mjs';
-
-const MAX_FILE = 96 * 1024;
-const OWNER = /^[a-z\d](?:[a-z\d]|-(?=[a-z\d])){0,38}$/i;
-const REPO = /^[a-z\d_.-]{1,100}$/i;
-const PART = /^[a-z\d_-][a-z\d_.-]*$/i;
-const EXT = /\.(?:js|cjs|mjs|ts|tsx|py|sql)$/;
-const SHA = /^[a-f0-9]{40}$/;
+import { analyzeImpact, isSha, loadSiblingSchema, MAX_FILE, validLocation } from '../lib/impact.mjs';
 const PUBLIC_EXAMPLE = Object.freeze({
   repo: 'labishbardiya/LeverageAI',
   path: 'src/lib/db/postgres.ts',
@@ -19,13 +13,6 @@ let signedInRuns = 0;
 let activeRuns = 0;
 
 class SafeError extends Error {}
-
-function validLocation(repo, path) {
-  if (typeof repo !== 'string' || repo.length > 140 || typeof path !== 'string' || path.length > 240) return false;
-  const [owner, name, extra] = repo.split('/');
-  return extra === undefined && OWNER.test(owner) && name !== undefined && REPO.test(name) && name !== '.' &&
-    !name.includes('..') && !path.includes('..') && EXT.test(path) && path.split('/').every(part => PART.test(part));
-}
 
 function validBranch(branch) {
   return typeof branch === 'string' && branch.length > 0 && branch.length <= 255 && branch !== '@' &&
@@ -109,7 +96,7 @@ async function loadTarget(repo, path, token, { allowExample = false, account } =
   const commitRef = publicExample ? PUBLIC_EXAMPLE.base : encodeURIComponent(`heads/${branch}`);
   const commit = await github(`${repo}/commits/${commitRef}?per_page=1`, publicExample ? undefined : token, 1024 * 1024);
   const base = commit?.sha;
-  if (publicExample ? base !== PUBLIC_EXAMPLE.base : typeof base !== 'string' || !SHA.test(base)) {
+  if (publicExample ? base !== PUBLIC_EXAMPLE.base : !isSha(base)) {
     throw new SafeError(publicExample ? 'Could not read the pinned LeverageAI example.' : 'Could not pin the default branch.');
   }
   // Read the source anonymously even when signed in: a visibility change after
@@ -117,7 +104,7 @@ async function loadTarget(repo, path, token, { allowExample = false, account } =
   const file = await github(`${repo}/contents/${path}?ref=${base}`, undefined, MAX_FILE * 2);
   const blob = file?.sha;
   if (file?.type !== 'file' || file.path !== path || file.target !== undefined || file.submodule_git_url !== undefined ||
-      typeof blob !== 'string' || !SHA.test(blob) || !Number.isInteger(file.size) || file.size < 0 ||
+      !isSha(blob) || !Number.isInteger(file.size) || file.size < 0 ||
       file.size > MAX_FILE || file.encoding !== 'base64' || typeof file.content !== 'string') {
     throw new SafeError('Select a readable source file of at most 96 KiB.');
   }
@@ -146,7 +133,11 @@ async function runScan(repo, path, account, emit) {
   let failure;
   let repairStatus = 'preview';
   let repairModel = null;
-  let canPublish = false;
+  let schemaStatus = 'unknown';
+  let challenge = null;
+  let impact = null;
+  let proof = null;
+  let issueProof;
   const step = (id, name, description, execute) => toolStep(id, {
     name, description, inputSchema: { type: 'object', properties: {} },
     execute: async () => {
@@ -165,8 +156,11 @@ async function runScan(repo, path, account, emit) {
       target = await loadTarget(repo, path, account?.token, { allowExample: true, account });
     }),
     step('scan', 'scan_isolated_source', 'Run the trusted static scanner in isolation.', async () => {
+      const schemaText = await loadSiblingSchema(repo, path, target.base, target.source);
+      if (schemaText !== null) emit('Read the sibling schema at the same pinned commit.');
+      else emit('No readable sibling schema was available; scanning with source evidence only.');
       emit('Running the isolated static scan.');
-      isolated = await isolatedScan(target.source, Boolean(account));
+      isolated = await isolatedScan(target.source, Boolean(account), schemaText ?? undefined);
       const { kind, summary, findings, before, after, cases, proposed } = isolated.scan;
       if (typeof kind !== 'string' || typeof summary !== 'string' || !Array.isArray(findings) ||
           !findings.every(item => Number.isSafeInteger(item?.line) && item.line > 0 && typeof item.message === 'string') ||
@@ -174,9 +168,11 @@ async function runScan(repo, path, account, emit) {
           (proposed !== null && typeof proposed !== 'string')) {
         throw new SafeError('Could not complete the static scan.');
       }
+      schemaStatus = isolated.scan.schemaStatus ?? 'unknown';
+      if (schemaStatus === 'unsafe') emit('The schema indicates the proposed tie-breaker is unsafe; draft publishing is disabled.');
     }),
     step('repair', 'repair', 'Verify the static proposal with Tirion for an authorized owner or the pinned public example.', async () => {
-      const { kind, findings, proposed } = isolated.scan;
+      const { proposed } = isolated.scan;
       const ownerRepair = canRepair(target, account, proposed);
       if (!ownerRepair) {
         if (!target.publicExample || proposed === null) {
@@ -208,18 +204,46 @@ async function runScan(repo, path, account, emit) {
         repairStatus = 'unavailable';
       }
 
-      // The legacy exporter exception does not cover mixed exporter and SQL scans.
-      const staticExporter = ownerRepair && repairStatus === 'unsupported' && kind === 'row-103-exporter' && findings.length === 1;
-      canPublish = ownerRepair && (repairStatus === 'verified' || staticExporter);
       const message = {
         verified: 'Tirion verified the static proposal.',
         rejected: 'Tirion rejected verification of the static proposal; showing a static preview only.',
         unavailable: 'Tirion verification is unavailable; showing a static preview only.',
-        unsupported: staticExporter
-          ? 'Tirion verification is unsupported; draft uses the original static-only exporter route.'
-          : 'Tirion verification is unsupported; showing a static preview only.',
+        unsupported: 'Tirion verification is unsupported; showing a static preview only.',
       };
       emit(message[repairStatus]);
+    }),
+    step('challenge', 'challenge_edit', 'Check the proposed edit against trusted synthetic SQLite cases.', async () => {
+      const { proposed } = isolated.scan;
+      if (proposed === null) return;
+      emit('Challenging the proposed edit with synthetic SQLite cases, not repository code or production data.');
+      try {
+        // The optional proof module is loaded only in a hosted workflow, not when other endpoints import loadPublic.
+        const proofModule = await import('../lib/proof.mjs');
+        issueProof = proofModule.issueProof;
+        challenge = await proofModule.challengeEdit(target.source, proposed);
+      } catch {
+        challenge = { ok: false, cases: 0, before: 0, after: 0, example: null, reason: 'The synthetic challenge was unavailable.' };
+      }
+      emit(challenge?.ok === true
+        ? 'The proposed edit passed the synthetic SQLite challenge.'
+        : 'The proposed edit could not pass the synthetic SQLite challenge; draft publishing is disabled.');
+    }),
+    step('impact', 'sample_file_history', 'Sample public file revisions for historical exposure to supported tie patterns.', async () => {
+      if (!isAuthorizedOwner(target, account)) return;
+      const { findings, proposed } = isolated.scan;
+      emit('Sampling the pinned public file history for the timestamp tie pattern.');
+      impact = await analyzeImpact({ repo, path, base: target.base, source: target.source, currentMatch: findings.length > 0 });
+      emit(`Matched ${impact.affected} of ${impact.checked} sampled file revisions, including the current revision in the sample. ` +
+        `${impact.limited ? 'History coverage was limited. ' : ''}These matches do not establish that any rows were lost.`);
+      if (!canRepair(target, account, proposed) || repairStatus !== 'verified' || schemaStatus === 'unsafe' || challenge?.ok !== true) return;
+      try {
+        const token = await issueProof({ login: account.login, repo, path, base: target.base, original: target.source,
+          proposed, repairStatus, schemaStatus, challenge, impact });
+        if (typeof token === 'string' && token.length > 0) proof = token;
+      } catch {
+        // A proof failure must not hide the scan or its static preview.
+      }
+      if (proof === null) emit('Could not issue a publishing proof; showing a static preview only.');
     }),
   ] });
   const run = await createOmega({ autoTracing: false, journal: false }).runWorkflow(workflow, {});
@@ -232,7 +256,8 @@ async function runScan(repo, path, account, emit) {
   return {
     repo, path, base, branch, kind, summary, findings: findings.map(({ line, message }) => ({ line, message })),
     before, after, cases, ...(proposed !== null ? { original: source } : {}), proposed,
-    canPublish, repairStatus, repairModel, ...(target.publicExample ? { publicExample: true } : {}),
+    canPublish: proof !== null, repairStatus, repairModel, proof, challenge, schemaStatus, impact,
+    ...(target.publicExample ? { publicExample: true } : {}),
     worker: isolated.worker,
   };
 }

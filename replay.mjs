@@ -146,6 +146,19 @@ export function runProbe(createExporter = baseline) {
     failures, witness, noTieControl: { ok: control.every(result => result.ok), cases: control.length } };
 }
 
+// Translate only a known historical case into trusted inputs; the candidate's
+// replay output contributes no records, cursor values, or free-form text.
+export function historicalCase(failure) {
+  const scenarios = { 'shuffled-ties': [FIXTURE, 'night'], 'filtered-tenant': [MIXED, 'night'],
+    empty: [MIXED, 'absent'], 'no-tie-control': [CONTROL, 'night'] };
+  if (!Object.hasOwn(scenarios, failure?.name)) return null;
+  const [records, tenant] = scenarios[failure.name];
+  const { pageSize, timeDirection, idDirection } = failure.options ?? {};
+  if (!DIRECTIONS.includes(timeDirection) || !DIRECTIONS.includes(idDirection) ||
+      !Number.isSafeInteger(pageSize) || pageSize < 1 || pageSize > records.length + 1) return null;
+  return { name: failure.name, records, options: { tenant, pageSize, timeDirection, idDirection } };
+}
+
 async function main(args) {
   let summary;
   try {

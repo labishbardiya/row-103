@@ -7,9 +7,10 @@ import { AgentWorkflowRunner, createProviderFromModel } from '@future-agi/omega-
 import { agent, agentStep, createOmega, defineWorkflow, inputStep, outputStep, tool,
   toolStep } from '@future-agi/omega-core/framework';
 import { createExporter } from './fixtures/original.mjs';
-import { FIXTURE, replay, runProbe } from './replay.mjs';
+import { FIXTURE, historicalCase, replay, runProbe } from './replay.mjs';
 import { append, bytes, candidateHash, directory, exec, head, json, lock, parseRepair,
-  probeCandidate, readReceipt, safeTask, sha, stat, store } from './shift-local.mjs';
+  observeCandidate, probeCandidate, readReceipt, readRevisionReceipt, safeTask, saveCandidate, sha, stat, store } from './shift-local.mjs';
+import { challenge } from './challenger.mjs';
 
 const ROOT = dirname(fileURLToPath(import.meta.url));
 const MODEL = 'ollama:qwen2.5vl:3b';
@@ -119,7 +120,7 @@ export function makeWorkflow({ task, dir, identity, log, report, stable, factory
       log('handoff', { from: 'investigate', to: 'repair' });
       try {
         stable();
-        const saved = readReceipt(marker, receipt, cwd);
+        const saved = readReceipt(marker, receipt, cwd, { task, baseHead: identity.baseHead });
         if (saved) {
           log('repair_reused', { repair: saved });
           log('handoff', { from: 'repair', to: 'review' });
@@ -179,14 +180,92 @@ export function makeWorkflow({ task, dir, identity, log, report, stable, factory
       if (!priority) fail('invalid-reviewer-response', { evidence, repair });
       const details = { evidence, repair, candidatePath: `.row103/${task}/candidate/exporter.mjs`, reviewerPriority: priority };
       let summary;
+      let active = candidate, activeDir = cwd, activeRepair = repair;
+      const revisionDir = join(dir, 'candidate-revision');
+      const revisionMarker = join(dir, 'revision-started.json');
+      const revisionReceipt = join(dir, 'revision-receipt.json');
       try {
         stable();
-        if (readReceipt(marker, receipt, cwd)?.hash !== repair.hash) throw new Error('candidate-hash-mismatch');
+        if (readReceipt(marker, receipt, cwd, { task, baseHead: identity.baseHead })?.hash !== repair.hash) throw new Error('candidate-hash-mismatch');
         log('verify_started', { hash: repair.hash, priority });
         const pause = Number(process.env.ROW103_DRILL_PAUSE_MS);
         if (Number.isFinite(pause) && pause > 0) await delay(Math.min(pause, 60_000));
         if (candidateHash(cwd) !== repair.hash) throw new Error('candidate-hash-mismatch');
-        summary = assessProbe(await probeCandidate(ROOT, candidate), evidence, priority);
+        const check = async () => {
+          const observed = await probeCandidate(ROOT, active);
+          const historical = assessProbe(observed, evidence, priority);
+          const failures = Array.isArray(observed.probe?.failures) ? observed.probe.failures : [];
+          const selected = failures.find(f => `${f?.options?.timeDirection}/${f?.options?.idDirection}` === priority) ?? failures[0];
+          const trustedCase = historicalCase(selected) ?? { name: 'historical', records: FIXTURE, options: REPRO };
+          const deadline = Date.now() + 25_000;
+          const independent = await challenge(cases => {
+            const remaining = deadline - Date.now();
+            if (remaining <= 0) throw new Error('challenge-deadline');
+            return observeCandidate(ROOT, active, cases, Math.min(5000, remaining));
+          }, priority, trustedCase);
+          if (candidateHash(activeDir) !== activeRepair.hash) throw new Error('candidate-hash-mismatch');
+          return { ...historical, ok: historical.ok && independent.ok, independent };
+        };
+        // Any interrupted revision is ambiguous: never re-run a partially completed edit.
+        const saved = readRevisionReceipt(dir, task, repair);
+        if (saved) {
+          activeDir = revisionDir;
+          active = join(activeDir, 'exporter.mjs');
+          activeRepair = saved;
+          log('revision_reused', { repair: saved });
+        }
+        summary = await check();
+        if (!summary.ok && !saved && summary.independent.reproducible === true) {
+          store(revisionMarker, { task, originalHash: repair.hash, pid: process.pid }, true);
+          // Preserve the original byte-for-byte before invoking any second attempt.
+          const originalDir = join(dir, 'candidate-original');
+          saveCandidate(originalDir, bytes(candidate));
+          if (candidateHash(originalDir) !== repair.hash) throw new Error('candidate-hash-mismatch');
+          const tempRoot = realpathSync(tmpdir());
+          const fromProject = relative(realpathSync(ROOT), tempRoot);
+          if ((fromProject !== '..' && !fromProject.startsWith(`..${sep}`)) || tempRoot.split(sep).includes('.git')) {
+            throw new Error('unsafe-repair-temp-directory');
+          }
+          const revisionWork = mkdtempSync(join(tempRoot, 'row103-revision-'));
+          try {
+            writeFileSync(join(revisionWork, 'exporter.mjs'), bytes(candidate), { flag: 'wx', mode: 0o600 });
+            const env = {};
+            for (const key of ['PATH', 'HOME', 'TIRION_HOME', 'TMPDIR']) {
+              if (process.env[key] !== undefined) env[key] = process.env[key];
+            }
+            env.GIT_CEILING_DIRECTORIES = tempRoot;
+            const structured = { cases: summary.independent.cases, failures: summary.independent.failures,
+              counterexample: summary.independent.counterexample };
+            log('revision_started', { originalHash: repair.hash, evidence: structured });
+            const { stdout } = await exec('tirion', [
+              '--build-provider-profile', identity.profile, '--build-base-model', identity.model,
+              '--mode', 'build', '--access', 'workspace', '--shell-sandbox', 'required',
+              '--prompt-permission-mode', 'fail-on-ask', '--no-subagents', '--no-memory-auto-save',
+              '--reasoning-effort', 'medium', '--max-model-requests', '12', '--timeout', '210',
+              '--format', 'result-json', '--prompt', repairPrompt(structured, 'Correct the independently reproduced behavioral counterexample.'),
+            ], { cwd: revisionWork, env, timeout: 220_000, killSignal: 'SIGKILL', maxBuffer: 1024 * 1024 });
+            const session = parseRepair(stdout);
+            const hash = candidateHash(revisionWork);
+            if (hash === repair.hash) throw new Error('revision-unchanged');
+            stable();
+            saveCandidate(revisionDir, bytes(join(revisionWork, 'exporter.mjs')));
+            if (candidateHash(revisionDir) !== hash) throw new Error('candidate-hash-mismatch');
+            activeRepair = { hash, ...session, originalHash: repair.hash };
+            store(revisionReceipt, activeRepair, true);
+            log('revision_completed', { repair: activeRepair });
+          } finally { rmSync(revisionWork, { recursive: true, force: true }); }
+          activeDir = revisionDir;
+          active = join(activeDir, 'exporter.mjs');
+          summary = await check();
+        }
+        if (activeDir === revisionDir) {
+          if (candidateHash(join(dir, 'candidate-original')) !== repair.hash || activeRepair.originalHash !== repair.hash) {
+            throw new Error('original-candidate-mismatch');
+          }
+          details.originalRepair = repair;
+          details.repair = activeRepair;
+          details.candidatePath = `.row103/${task}/candidate-revision/exporter.mjs`;
+        }
         if (candidateHash(cwd) !== repair.hash) throw new Error('candidate-hash-mismatch');
         stable();
       } catch {
@@ -236,7 +315,7 @@ export async function shift(mode, task) {
   const state = join(ROOT, '.row103');
   const dir = join(state, task);
   const meta = join(dir, 'identity.json');
-  const baselineHash = () => sha(Buffer.concat(['shift.mjs', 'shift-local.mjs', baseSource, 'replay.mjs']
+  const baselineHash = () => sha(Buffer.concat(['shift.mjs', 'shift-local.mjs', baseSource, 'replay.mjs', 'challenger.mjs']
     .map(path => Buffer.from(sha(bytes(join(ROOT, path)))))));
   const baseHead = head(ROOT);
   if (mode === 'start' && !stat(state)) {
@@ -273,7 +352,11 @@ export async function shift(mode, task) {
       if (checkpoint && (checkpoint.state?.input?.task !== task || checkpoint.state?.input?.baseHead !== baseHead)) {
         throw new Error('checkpoint-input-mismatch');
       }
-      if (checkpoint) readReceipt(join(dir, 'repair-started.json'), join(dir, 'repair-receipt.json'), join(dir, 'candidate'));
+      if (checkpoint) {
+        const repair = readReceipt(join(dir, 'repair-started.json'), join(dir, 'repair-receipt.json'),
+          join(dir, 'candidate'), { task, baseHead: identity.baseHead });
+        readRevisionReceipt(dir, task, repair);
+      }
       const { graph, runner } = makeWorkflow({ task, dir, identity, log, report, stable });
       const result = checkpoint ? await runner.resume(graph, { input: checkpoint.state.input }, { checkpoint }) :
         await runner.run(graph, { input: { task, baseHead } });

@@ -1,18 +1,19 @@
 import { readFile } from 'node:fs/promises';
-import { resolve } from 'node:path';
-import { pathToFileURL } from 'node:url';
 import { Worker } from 'node:worker_threads';
 
-function scanInThread(scanner, source) {
+const scanner = new URL('./scan.mjs', import.meta.url);
+
+function scanInThread(source, schemaText, signal) {
+  signal?.throwIfAborted();
   // The bootstrap and module path are trusted; the repository file is only data.
   const entry = new URL(`data:text/javascript,${encodeURIComponent(`
     import { parentPort, workerData } from 'node:worker_threads';
     const { scan } = await import(workerData.scanner);
-    parentPort.postMessage(scan(workerData.source));
+    parentPort.postMessage(scan(workerData.source, workerData.schemaText));
   `)}`);
   return new Promise((resolveResult, reject) => {
     const worker = new Worker(entry, {
-      workerData: { scanner: pathToFileURL(scanner).href, source },
+      workerData: { scanner: scanner.href, source, schemaText },
       env: {},
       execArgv: [],
       resourceLimits: { maxOldGenerationSizeMb: 64, maxYoungGenerationSizeMb: 16, stackSizeMb: 4 },
@@ -22,6 +23,7 @@ function scanInThread(scanner, source) {
       if (finishing) return;
       finishing = true;
       clearTimeout(timer);
+      signal?.removeEventListener('abort', abort);
       try {
         await worker.terminate();
         if (ok) resolveResult(value);
@@ -30,23 +32,32 @@ function scanInThread(scanner, source) {
         reject(new Error('Static scan failed.'));
       }
     };
-    const timer = setTimeout(() => finish(false), 5_000);
+    const abort = () => finish(false);
+    const timer = setTimeout(abort, 5_000);
+    signal?.addEventListener('abort', abort, { once: true });
+    if (signal?.aborted) abort();
     worker.once('message', value => finish(true, value));
     worker.on('error', () => finish(false));
     worker.once('exit', () => finish(false));
   });
 }
 
-async function scanInSandbox(scanner, source) {
+async function scanInSandbox(source, schemaText) {
   const script = await readFile(scanner);
   const { Sandbox } = await import('@vercel/sandbox');
   const sandbox = await Sandbox.create({ runtime: 'node24', networkPolicy: 'deny-all', timeout: 30_000, persistent: false });
   try {
     await sandbox.writeFiles([
       { path: 'scan.mjs', content: script },
-      { path: 'input.txt', content: Buffer.from(source, 'utf8') },
+      { path: 'input.json', content: Buffer.from(JSON.stringify({ source, schemaText }), 'utf8') },
+      { path: 'runner.mjs', content: Buffer.from(`
+        import { readFileSync } from 'node:fs';
+        import { scan } from './scan.mjs';
+        const { source, schemaText } = JSON.parse(readFileSync('input.json', 'utf8'));
+        process.stdout.write(JSON.stringify(scan(source, schemaText)));
+      `) },
     ]);
-    const cmd = await sandbox.runCommand('node', ['scan.mjs', 'input.txt']);
+    const cmd = await sandbox.runCommand('node', ['runner.mjs']);
     if (cmd.exitCode !== 0) throw new Error('Static scan failed.');
     return JSON.parse(await cmd.stdout());
   } finally {
@@ -54,8 +65,7 @@ async function scanInSandbox(scanner, source) {
   }
 }
 
-export async function isolatedScan(source, signedIn) {
-  const scanner = resolve(process.cwd(), 'lib', 'scan.mjs');
-  if (signedIn) return { scan: await scanInSandbox(scanner, source), worker: 'vercel-sandbox' };
-  return { scan: await scanInThread(scanner, source), worker: 'worker_threads' };
+export async function isolatedScan(source, signedIn, schemaText, { signal } = {}) {
+  if (signedIn) return { scan: await scanInSandbox(source, schemaText), worker: 'vercel-sandbox' };
+  return { scan: await scanInThread(source, schemaText, signal), worker: 'worker_threads' };
 }
