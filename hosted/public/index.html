@@ -55,7 +55,7 @@
       <section class="panel scan" id="scan" aria-labelledby="scan-title">
         <p class="kicker">01 / TARGET</p>
         <h2 id="scan-title">Scan a GitHub file</h2>
-        <p class="intro">No sign-in needed for public repositories. Enter a repository and a file on its default branch.</p>
+        <p class="intro">Scan a public repository’s default branch without signing in. The pinned LeverageAI example allows one read-only live Tirion repair per minute per function instance. During that cooldown, accepted scans show a static preview. All other live repairs require a signed-in repository owner.</p>
         <form id="scan-form">
           <fieldset id="target-fields">
             <legend class="sr-only">GitHub scan target</legend>
@@ -99,8 +99,11 @@
             <div><dt>Branch</dt><dd id="branch"></dd></div>
             <div><dt>Base SHA</dt><dd><a id="commit-link"><code id="base"></code></a></dd></div>
             <div id="worker-row" hidden><dt>Worker</dt><dd id="worker"></dd></div>
+            <div><dt>Repair status</dt><dd id="repair-status"></dd></div>
+            <div id="repair-model-row" hidden><dt>Repair model</dt><dd id="repair-model"></dd></div>
           </dl>
-          <h3>Static findings</h3>
+          <p id="repair-guidance" class="hint" hidden></p>
+          <h3>Findings</h3>
           <ul id="findings" class="findings"></ul>
         </div>
       </section>

@@ -30,15 +30,25 @@ Evidence: [night-shift.log](runs/night-20261223-0005/night-shift.log) · [mornin
 
 Open the [Vercel preview](https://row-103.vercel.app/) to scan source files from public GitHub repositories. It accepts only `.js`, `.cjs`, `.mjs`, `.ts`, `.tsx`, `.sql`, and `.py` files up to 96 KiB. Source is always treated as text, never executed. The scanner matches a limited set of SQL patterns: timestamp-only ordering with `LIMIT`, `OFFSET`, or keyset pagination. The synthetic tie model illustrates the matched pattern; it does not test the target app. The preview offers conservative, deterministic proposals only for the known exporter template and select top-N cases.
 
-Omega orchestrates scans. Guest scans use `worker_threads` for heap isolation only, not as a security sandbox; no untrusted code runs. Signed-in scans use a fresh Vercel Sandbox with deny-all networking per scan. The preview does not run Tirion inference; the local CLI workflow below can run trusted exporter code and use configured Tirion inference for repair.
+Omega orchestrates scans. Guest scans use `worker_threads` for heap isolation, not as a security sandbox; signed-in scans use a fresh deny-all Vercel Sandbox. When configured, Tirion runs inference in a separate deny-all sandbox with no personal tokens and all tools disabled. It sends only normalized simple SQL to the local model and accepts a single `ORDER BY` repair only if it exactly matches the static rule’s edit. The legacy exporter remains a separate static-only draft PR route for owners, not a Tirion-verified repair. Nothing merges automatically.
 
-**Second example:** In `labishbardiya/LeverageAI`, `src/lib/db/postgres.ts` at commit `15ff1a557015cada58ca7cb39c7aa934013cc187`, line 220 sorts by timestamp with `LIMIT 1`. In a disposable PostgreSQL 17 test with synthetic tied rows, reversing insertion order changed the returned ID from `101` to `103`. Adding `id DESC` as the tie-breaker returned `103` in both orders. This demonstrates deterministic selection, not that `103` is newer or that production lost data.
+Live verification is limited to signed-in repository owners, except for the read-only public **LeverageAI preset**: `labishbardiya/LeverageAI`, `src/lib/db/postgres.ts`, at the exact pinned default-branch SHA `15ff1a557015cada58ca7cb39c7aa934013cc187`. It allows one live attempt per function instance per minute and falls back to a static preview if throttled or not verified. Guests have no write access. In a disposable PostgreSQL 17 test, reversing insertion order changed the row returned by the timestamp-only `LIMIT 1` at line 220 from `101` to `103`; adding `id DESC` returned `103` both times. That shows deterministic selection, not which row is newer or whether production lost data.
 
 ### Deploy the hosted preview
 
 1. Create a Vercel project with `hosted/` as its root directory and Node.js 24 as its runtime. Set `ROW_ORIGIN` to the HTTPS deployment origin without a trailing slash and `ROW_SECRET` to a base64-encoded 32-byte secret.
 2. To enable the optional login and draft PR flow, configure a GitHub App with the callback URL `$ROW_ORIGIN/api/auth?action=callback` and repository permissions **Contents: read and write**, **Pull requests: read and write**, and **Checks: read**. Set `GH_CLIENT_ID` and `GH_CLIENT_SECRET` to the app’s OAuth credentials and `GH_APP_SLUG` to its slug in Vercel. These are setup instructions, not a claim that login is active on the public preview.
-3. Install the app on the selected personally owned repositories and enable SonarQube Cloud PR analysis there. Review the proposed diff yourself before explicitly authorizing a draft PR, and review the PR and its checks before any manual merge. Usage caps are per instance, not a global limit.
+3. Install the app on the selected personally owned repositories and enable SonarQube Cloud PR analysis there. Review the proposed diff before explicitly authorizing a draft PR, then review the PR and its checks before merging manually. Usage caps are per instance, not global.
+4. To reproduce the inference snapshot, run these commands from `hosted/` with an authenticated Vercel CLI and link to the preview project:
+
+   ```sh
+   npm ci --ignore-scripts
+   vercel link
+   vercel env pull .env.local
+   node --env-file=.env.local build-snapshot.mjs
+   ```
+
+   The [builder](hosted/build-snapshot.mjs) verifies pinned SHA-256 checksums for official Tirion **0.6.0.998**, llama.cpp **b13642**, and **Qwen2.5-Coder 1.5B Instruct GGUF Q4_K_M** in Vercel Sandbox. Set `TIRION_SNAPSHOT` to the returned snapshot ID in the Vercel Production environment and redeploy. The snapshot does not expire and consumes storage until deleted.
 
 ## Run against your GitHub repository
 

@@ -5,6 +5,15 @@ const presets = {
 };
 const pollInterval = 12_000;
 const pollLimit = 5 * 60_000;
+const repairLabels = {
+  verified: 'Verified live Tirion repair · Tirion authored the ORDER BY edit and an independent static rule reproduced it. This is not a SonarCloud check.',
+  rejected: 'Deterministic preview · The live Tirion edit did not pass independent verification.',
+  unavailable: 'Deterministic preview · Live Tirion repair was unavailable.',
+  unsupported: 'Deterministic preview · This source is not eligible for live Tirion repair.',
+  'rate-limited': 'Deterministic preview · The public LeverageAI example allows one live repair per minute per function instance.',
+  preview: 'Deterministic preview · No verified live Tirion repair was used.',
+};
+const repairGuidance = 'The pinned LeverageAI example is read-only and allows one live Tirion repair per minute per function instance. Other targets require a signed-in repository owner. Live repair requires eligible simple SQL that orders only by a timestamp and needs a single ORDER BY tie-breaker edit.';
 const isSha = value => typeof value === 'string' && /^[a-f0-9]{40}$/i.test(value);
 let snapshot = null;
 let draft = null;
@@ -248,7 +257,7 @@ function renderResult(result) {
   setLink('file-link', permalink, result.path);
   setLink('commit-link', `${repo}/commit/${result.base}`);
   show('base', result.base);
-  show('branch', result.branch || 'Not reported');
+  show('branch', result.publicExample === true ? 'Pinned example (independent of branch head)' : result.branch || 'Not reported');
   show('kind', result.kind, Boolean(result.kind));
   show('summary', result.summary);
   show('worker', result.worker ?? '');
@@ -260,6 +269,13 @@ function renderResult(result) {
     for (const key of ['before', 'after']) show(key, `${format.format(result[key])} / ${format.format(result.cases)}`);
   }
   const hasProposal = typeof result.original === 'string' && typeof result.proposed === 'string';
+  const repairStatus = typeof result.repairStatus === 'string' && Object.hasOwn(repairLabels, result.repairStatus)
+    ? result.repairStatus : 'preview';
+  show('repair-status', repairLabels[repairStatus]);
+  const repairModel = typeof result.repairModel === 'string' ? result.repairModel.trim() : '';
+  show('repair-model', repairModel);
+  $('repair-model-row').hidden = !repairModel;
+  show('repair-guidance', repairGuidance, !hasProposal && repairStatus !== 'verified');
   show('after-label', hasProposal ? 'With proposal' : 'After (no proposal)');
   $('metrics').hidden = !modeled;
   show('scope', modeled
@@ -278,7 +294,7 @@ function renderResult(result) {
   });
   if (!findings.length) {
     const item = document.createElement('li');
-    item.textContent = 'No static findings reported for this file.';
+    item.textContent = 'No findings reported for this file.';
     findings.push(item);
   }
   $('findings').replaceChildren(...findings);
@@ -287,7 +303,8 @@ function renderResult(result) {
     show('original', result.original);
     show('proposed', result.proposed);
     renderDiff(result.original, result.proposed);
-    show('review-note', 'Compare the original and proposed line ranges below. They may include unchanged lines. Verify the tie order and ID against your schema.');
+    const reviewInstructions = 'Compare the original and proposed line ranges below. They may include unchanged lines. Verify the tie order and ID against your schema.';
+    show('review-note', repairStatus === 'verified' ? reviewInstructions : `${repairGuidance} ${reviewInstructions}`);
     $('review').hidden = false;
   }
   return hasProposal;
@@ -363,7 +380,7 @@ async function checkDraft(entry) {
   let message;
   try {
     const { status, checkUrl } = await draftRequest({ action: 'check', repo: entry.repo, number: entry.number, sha: entry.sha },
-      AbortSignal.timeout(10_000));
+      AbortSignal.timeout(30_000));
     if (entry !== draft) return;
     const labels = {
       pass: 'Passed · SonarCloud passed on this draft commit.',

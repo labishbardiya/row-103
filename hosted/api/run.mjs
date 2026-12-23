@@ -7,6 +7,12 @@ const REPO = /^[a-z\d_.-]{1,100}$/i;
 const PART = /^[a-z\d_-][a-z\d_.-]*$/i;
 const EXT = /\.(?:js|cjs|mjs|ts|tsx|py|sql)$/;
 const SHA = /^[a-f0-9]{40}$/;
+const PUBLIC_EXAMPLE = Object.freeze({
+  repo: 'labishbardiya/LeverageAI',
+  path: 'src/lib/db/postgres.ts',
+  base: '15ff1a557015cada58ca7cb39c7aa934013cc187',
+});
+let nextPublicRepair = 0;
 let windowEnds = 0;
 let anonymousRuns = 0;
 let signedInRuns = 0;
@@ -76,7 +82,15 @@ async function github(endpoint, token, limit) {
   }
 }
 
-export async function loadPublic(repo, path, token) {
+function isAuthorizedOwner(target, account) {
+  return !target.fork && Boolean(account?.token && account.login.toLowerCase() === target.owner.toLowerCase());
+}
+
+export function loadPublic(repo, path, token) {
+  return loadTarget(repo, path, token);
+}
+
+async function loadTarget(repo, path, token, { allowExample = false, account } = {}) {
   if (!validLocation(repo, path)) throw new SafeError('Use a valid GitHub repository and supported relative file path.');
   const metadata = await github(repo, undefined, 64 * 1024);
   const branch = metadata?.default_branch;
@@ -90,9 +104,14 @@ export async function loadPublic(repo, path, token) {
     throw new SafeError('Select a public, nonarchived GitHub repository.');
   }
 
-  const commit = await github(`${repo}/commits/${encodeURIComponent(`heads/${branch}`)}?per_page=1`, token, 1024 * 1024);
+  const publicExample = allowExample && repo === PUBLIC_EXAMPLE.repo && path === PUBLIC_EXAMPLE.path &&
+    !isAuthorizedOwner({ fork, owner }, account);
+  const commitRef = publicExample ? PUBLIC_EXAMPLE.base : encodeURIComponent(`heads/${branch}`);
+  const commit = await github(`${repo}/commits/${commitRef}?per_page=1`, publicExample ? undefined : token, 1024 * 1024);
   const base = commit?.sha;
-  if (typeof base !== 'string' || !SHA.test(base)) throw new SafeError('Could not pin the default branch.');
+  if (publicExample ? base !== PUBLIC_EXAMPLE.base : typeof base !== 'string' || !SHA.test(base)) {
+    throw new SafeError(publicExample ? 'Could not read the pinned LeverageAI example.' : 'Could not pin the default branch.');
+  }
   // Read the source anonymously even when signed in: a visibility change after
   // the metadata check must not turn the session into a private-source reader.
   const file = await github(`${repo}/contents/${path}?ref=${base}`, undefined, MAX_FILE * 2);
@@ -112,7 +131,11 @@ export async function loadPublic(repo, path, token) {
   } catch {
     throw new SafeError('Select a UTF-8 source file.');
   }
-  return { source, base, branch, blob, fork, owner };
+  return { source, base, branch, blob, fork, owner, ...(publicExample ? { publicExample } : {}) };
+}
+
+function canRepair(target, account, proposed) {
+  return typeof proposed === 'string' && isAuthorizedOwner(target, account);
 }
 
 async function runScan(repo, path, account, emit) {
@@ -121,6 +144,9 @@ async function runScan(repo, path, account, emit) {
   let target;
   let isolated;
   let failure;
+  let repairStatus = 'preview';
+  let repairModel = null;
+  let canPublish = false;
   const step = (id, name, description, execute) => toolStep(id, {
     name, description, inputSchema: { type: 'object', properties: {} },
     execute: async () => {
@@ -136,11 +162,64 @@ async function runScan(repo, path, account, emit) {
   }, { arguments: {} });
   const workflow = defineWorkflow({ name: 'Hosted source scan', steps: [
     step('fetch', 'fetch_public_source', 'Pin and read a public GitHub source file.', async () => {
-      target = await loadPublic(repo, path, account?.token);
+      target = await loadTarget(repo, path, account?.token, { allowExample: true, account });
     }),
     step('scan', 'scan_isolated_source', 'Run the trusted static scanner in isolation.', async () => {
       emit('Running the isolated static scan.');
       isolated = await isolatedScan(target.source, Boolean(account));
+      const { kind, summary, findings, before, after, cases, proposed } = isolated.scan;
+      if (typeof kind !== 'string' || typeof summary !== 'string' || !Array.isArray(findings) ||
+          !findings.every(item => Number.isSafeInteger(item?.line) && item.line > 0 && typeof item.message === 'string') ||
+          ![before, after, cases].every(value => Number.isSafeInteger(value) && value >= 0) ||
+          (proposed !== null && typeof proposed !== 'string')) {
+        throw new SafeError('Could not complete the static scan.');
+      }
+    }),
+    step('repair', 'repair', 'Verify the static proposal with Tirion for an authorized owner or the pinned public example.', async () => {
+      const { kind, findings, proposed } = isolated.scan;
+      const ownerRepair = canRepair(target, account, proposed);
+      if (!ownerRepair) {
+        if (!target.publicExample || proposed === null) {
+          if (proposed !== null) emit('Static preview only; Tirion verification was not run.');
+          return;
+        }
+        const now = Date.now();
+        if (now < nextPublicRepair) {
+          repairStatus = 'rate-limited';
+          emit('Static preview only; the public LeverageAI example allows one live repair per minute per function instance.');
+          return;
+        }
+        // Reserve the slot before any asynchronous work so overlapping requests cannot reuse it.
+        nextPublicRepair = now + 60_000;
+        emit('Running the read-only LeverageAI example with Tirion. Draft publishing is disabled.');
+      }
+
+      try {
+        // Load the optional verifier inside the step so a load failure cannot hide the scan.
+        const { repair } = await import('../lib/tirion.mjs');
+        const result = await repair(target.source, isolated.scan, emit);
+        if (['verified', 'rejected', 'unsupported', 'unavailable'].includes(result?.status)) {
+          repairStatus = result.status === 'verified' && result.proposed !== proposed ? 'rejected' : result.status;
+          repairModel = typeof result.model === 'string' ? result.model : null;
+        } else {
+          repairStatus = 'unavailable';
+        }
+      } catch {
+        repairStatus = 'unavailable';
+      }
+
+      // The legacy exporter exception does not cover mixed exporter and SQL scans.
+      const staticExporter = ownerRepair && repairStatus === 'unsupported' && kind === 'row-103-exporter' && findings.length === 1;
+      canPublish = ownerRepair && (repairStatus === 'verified' || staticExporter);
+      const message = {
+        verified: 'Tirion verified the static proposal.',
+        rejected: 'Tirion rejected verification of the static proposal; showing a static preview only.',
+        unavailable: 'Tirion verification is unavailable; showing a static preview only.',
+        unsupported: staticExporter
+          ? 'Tirion verification is unsupported; draft uses the original static-only exporter route.'
+          : 'Tirion verification is unsupported; showing a static preview only.',
+      };
+      emit(message[repairStatus]);
     }),
   ] });
   const run = await createOmega({ autoTracing: false, journal: false }).runWorkflow(workflow, {});
@@ -149,17 +228,11 @@ async function runScan(repo, path, account, emit) {
     throw new SafeError('Could not complete the static scan.');
   }
   const { kind, summary, findings, before, after, cases, proposed } = isolated.scan;
-  if (typeof kind !== 'string' || typeof summary !== 'string' || !Array.isArray(findings) ||
-      !findings.every(item => Number.isSafeInteger(item?.line) && item.line > 0 && typeof item.message === 'string') ||
-      ![before, after, cases].every(value => Number.isSafeInteger(value) && value >= 0) ||
-      (proposed !== null && typeof proposed !== 'string')) {
-    throw new SafeError('Could not complete the static scan.');
-  }
-  const { base, branch, fork, owner, source } = target;
+  const { base, branch, source } = target;
   return {
     repo, path, base, branch, kind, summary, findings: findings.map(({ line, message }) => ({ line, message })),
     before, after, cases, ...(proposed !== null ? { original: source } : {}), proposed,
-    canPublish: proposed !== null && !fork && Boolean(account?.token && account.login.toLowerCase() === owner.toLowerCase()),
+    canPublish, repairStatus, repairModel, ...(target.publicExample ? { publicExample: true } : {}),
     worker: isolated.worker,
   };
 }
