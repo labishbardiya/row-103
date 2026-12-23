@@ -56,3 +56,11 @@ test('negative, speculative and unrelated requests never authorize an action', (
     assert.ok(['unknown','explain'].includes(interpret(message).action), String(message).slice(0, 60));
   }
 });
+
+test('normalizes spaced commands and strips only trailing punctuation', () => {
+  assert.deepEqual(interpret('/scan@Row103Bot  Acme/Books\t"db/app.sql",'), {
+    action: 'scan', repo: 'Acme/Books', path: 'db/app.sql',
+  });
+  assert.equal(interpret('status' + '?'.repeat(4000)).action, 'status');
+  assert.equal(interpret('status' + '?'.repeat(4000) + 'x').action, 'unknown');
+});

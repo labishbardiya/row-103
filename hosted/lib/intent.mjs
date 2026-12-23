@@ -3,12 +3,18 @@ import { validLocation } from './impact.mjs';
 const unknown = () => ({ action: 'unknown' });
 const commands = new Set(['start', 'scan', 'status', 'report', 'settings']);
 const file = /\.(?:js|mjs|cjs|ts|tsx|py|sql)$/;
-const command = /^\/(\w+)(?:@\w+)?(?:\s+(.+))?$/;
+const command = /^\/(\w+)(?:@\w+)?(?: (.+))?$/;
+
+function trimEnding(text, punctuation) {
+  let end = text.length;
+  while (end && punctuation.includes(text[end - 1])) end--;
+  return text.slice(0, end);
+}
 
 function target(text) {
   const result = {};
   for (const token of text.split(/\s+/)) {
-    const word = token.replace(/^[("`']+|[)"`',.!?;:]+$/g, '');
+    const word = trimEnding(token.replace(/^[("`']+/, ''), ")\"`',.!?;:");
     const value = word.replace(/^https:\/\/github\.com\//i, '');
     if (value === word && file.test(word)) {
       if (result.path || !validLocation('a/b', word)) return null;
@@ -76,7 +82,7 @@ export function interpret(text, context = {}) {
   if (typeof text !== 'string' || text.length > 4096) return unknown();
   const raw = text.trim().replace(/\s+/g, ' ').replaceAll('’', "'");
   if (raw.startsWith('/')) return parseCommand(raw, context);
-  const phrase = raw.toLowerCase().replace(/[.!?]+$/, '').replace(/^(?:please |can you |could you )/, '');
+  const phrase = trimEnding(raw.toLowerCase(), '.!?').replace(/^(?:please |can you |could you )/, '');
   if (!phrase) return unknown();
   for (const [action, pattern] of direct) {
     if (pattern.test(phrase)) return { action };

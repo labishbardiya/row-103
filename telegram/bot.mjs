@@ -96,7 +96,7 @@ async function start() {
   const webhook = await api('getWebhookInfo', {});
   if (webhook.url) throw new Error('Webhook configured');
   if (process.argv.includes('--check')) {
-    console.log('Verified @' + bot.username + ' and polling mode.');
+    console.log('Verified Telegram identity and polling mode.');
     return;
   }
   await api('setMyCommands', { commands, scope: { type: 'all_private_chats' } });
